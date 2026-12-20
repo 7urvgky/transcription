@@ -554,7 +554,12 @@ body {
 }
 
 #main-layout-container .grid-setting-row + .grid-setting-row {
-  margin-top: 12px;
+  margin-top: 8px;
+}
+
+#main-layout-container .grid-setting-row + .border-t {
+  margin-top: 10px;
+  padding-top: 10px;
 }
 
 .grid-setting-row select {
