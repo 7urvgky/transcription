@@ -58,9 +58,7 @@ function createPageShell(pageClass, spec) {
 }
 
 function styleBottomLine(singleBottomLine) {
-  const colsNum = parseInt(AppState.gridCols);
-
-  const usableWidthMm = ManuscriptEngine.getUsableGridWidthMm(colsNum);
+  const usableWidthMm = ManuscriptEngine.getUsableGridWidthMm();
 
   const extraWidth = SETTINGS.manuscript.horizontalLineExtraWidth;
 
@@ -76,9 +74,7 @@ function styleBottomLine(singleBottomLine) {
 }
 
 function createTitleLine() {
-  const colsNum = parseInt(AppState.gridCols);
-
-  const usableWidthMm = ManuscriptEngine.getUsableGridWidthMm(colsNum);
+  const usableWidthMm = ManuscriptEngine.getUsableGridWidthMm();
 
   const extraWidth = SETTINGS.manuscript.horizontalLineExtraWidth;
 
@@ -180,11 +176,6 @@ function getBlankPlaceholders() {
       AppState.gradeInfo === " " || AppState.gradeInfo.trim()
         ? AppState.gradeInfo
         : SETTINGS.defaults.emptyGradePlaceholder,
-
-    name:
-      AppState.studentName === " " || AppState.studentName.trim()
-        ? AppState.studentName
-        : SETTINGS.defaults.emptyNamePlaceholder,
   };
 }
 

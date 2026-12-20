@@ -255,7 +255,11 @@
   }
   #sidebar-resize::after {
     content: ""; position: absolute; top: 43%; left: 3px; width: 4px;
-    height: 52px; border-radius: 4px; background: #94a3b8;
+    height: 52px; border-radius: 4px; background: #94a3b8; opacity: 0;
+  }
+  #sidebar-resize:hover::after, #sidebar-resize:focus-visible::after,
+  .resizing-menu #sidebar-resize::after {
+    opacity: 1;
   }
   #sidebar-resize:hover, #sidebar-resize:focus-visible,
   .resizing-menu #sidebar-resize { background: #36548822; }

@@ -23,7 +23,7 @@ function calculateTraditionalGridRows(cols) {
     return 1;
   }
 
-  const usableWidthMm = ManuscriptEngine.getUsableGridWidthMm(colsNum);
+  const usableWidthMm = ManuscriptEngine.getUsableGridWidthMm();
 
   const cellWidthMm = usableWidthMm / colsNum;
 
@@ -112,7 +112,7 @@ function createTraditionalRowSvg(
    * 기존 일반 원고지와 동일한 선 두께 계산
    */
   const cellWidthMm =
-    presetCellWidthMm || ManuscriptEngine.getUsableGridWidthMm(colsNum) / colsNum;
+    presetCellWidthMm || ManuscriptEngine.getUsableGridWidthMm() / colsNum;
 
   const borderMm = SETTINGS.stroke.borderMm;
 
@@ -758,7 +758,7 @@ function createTraditionalGrid(spec, optRows, cellsPerPage) {
 
   const usableWidthMm = presetMetrics
     ? presetMetrics.widthMm
-    : ManuscriptEngine.getUsableGridWidthMm(colsNum);
+    : ManuscriptEngine.getUsableGridWidthMm();
 
   const cellWidthMm = presetMetrics
     ? presetMetrics.cellWidthMm

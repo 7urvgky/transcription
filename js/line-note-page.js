@@ -3,9 +3,10 @@
 // Line Note 줄 노트 전용 렌더러
 // =====================================================
 function lineNoteMetrics() {
+  const widthMm = ManuscriptEngine.getUsableGridWidthMm() - 2 * SETTINGS.linenote.sideInsetMm;
   return AppState.orientation === "portrait"
-    ? { widthMm: 162, fontMm: 5.2, limit: 25 }
-    : { widthMm: 249, fontMm: 6.2, limit: 33 };
+    ? { widthMm, fontMm: 5.2, limit: 25 }
+    : { widthMm, fontMm: 6.2, limit: 33 };
 }
 
 function createLineNote(optRows) {
@@ -81,19 +82,18 @@ function createLineNoteFooter(spec) {
     currentFooterClass = "footer-label-empty";
   }
 
-  if (!AppState.hidePageNumbers) {
-    footerDiv.innerHTML = `
-      <span class="tracking-wide text-slate-400">
-        <span class="${currentFooterClass}" contenteditable="true">
-          ${escapeHTML(currentFooterLabel)}
-        </span>
+  // 실제로 숨긴 쪽도 높이 계산용 꼬리말은 같은 내용으로 만든다.
+  footerDiv.innerHTML = `
+    <span class="tracking-wide text-slate-400">
+      <span class="${currentFooterClass}" contenteditable="true">
+        ${escapeHTML(currentFooterLabel)}
       </span>
+    </span>
 
-      <span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-full">
-        - ${spec.pageIdx + 1} / ${spec.totalGridPages} -
-      </span>
-    `;
-  }
+    <span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-full">
+      - ${spec.pageIdx + 1} / ${spec.totalGridPages} -
+    </span>
+  `;
 
   return footerDiv;
 }

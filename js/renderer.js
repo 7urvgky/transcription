@@ -216,7 +216,7 @@ function renderGridPageContent(wrapper, spec, cellsPerPage) {
   const colsNum = parseInt(AppState.gridCols);
 
   const cellWidthMm = isPresetMode() ? getPresetGridMetrics().cellWidthMm
-    : ManuscriptEngine.getUsableGridWidthMm(colsNum) / colsNum;
+    : ManuscriptEngine.getUsableGridWidthMm() / colsNum;
   for (let c = 0; c < cellsPerPage; c++) {
     const cellData = pageCells[c] || { char: "" };
     const cell = cells[c];
@@ -301,7 +301,7 @@ function renderLinePageContent(wrapper, spec, optRows) {
 }
 
 // 4. 지면 데이터 동기화 분기 제어부
-function renderPageContents(pageSpecs, currentLayoutSignature) {
+function renderPageContents(pageSpecs, currentLayoutSignature, optRows) {
   const container = document.getElementById("pages-container");
   const wrappers = Array.from(
     container.querySelectorAll(".page-scale-wrapper"),
@@ -312,7 +312,6 @@ function renderPageContents(pageSpecs, currentLayoutSignature) {
       : "a4-page print-page landscape-page";
   const placeholders = getBlankPlaceholders();
   const headerHTML = buildHeaderHTML(placeholders);
-  const optRows = getActiveGridRows(AppState.gridCols);
   const isLineNote = AppState.gridCols === "line";
   const cellsPerPage = isLineNote
     ? optRows
@@ -364,7 +363,7 @@ function renderPageContents(pageSpecs, currentLayoutSignature) {
 }
 
 // 3. 고성능 Flyweight 엘리먼트 풀 유지보수기
-function adjustDOMWrappersPool(container, pageSpecs, currentLayoutSignature) {
+function adjustDOMWrappersPool(container, pageSpecs, optRows) {
   const existingWrappers = Array.from(
     container.querySelectorAll(".page-scale-wrapper"),
   );
@@ -381,7 +380,6 @@ function adjustDOMWrappersPool(container, pageSpecs, currentLayoutSignature) {
       : "a4-page print-page landscape-page";
   const placeholders = getBlankPlaceholders();
   const headerHTML = buildHeaderHTML(placeholders);
-  const optRows = getActiveGridRows(AppState.gridCols);
   const isLineNote = AppState.gridCols === "line";
   const cellsPerPage = isLineNote
     ? optRows
@@ -406,7 +404,7 @@ function adjustDOMWrappersPool(container, pageSpecs, currentLayoutSignature) {
 }
 
 // 2. 페이지 스펙 모델링 생성부
-function buildPageSpecs() {
+function buildPageSpecs(optRows) {
   const pageSpecs = [];
 
   // A4 원문 읽기 지면
@@ -424,7 +422,6 @@ function buildPageSpecs() {
   }
 
   // 원고지 및 줄노트 지면 계산
-  const optRows = getActiveGridRows(AppState.gridCols);
   const isLineNote = AppState.gridCols === "line";
   const cols = isLineNote ? 1 : Number(AppState.gridCols);
   const data = isLineNote
@@ -524,13 +521,13 @@ function renderPages() {
   ].join("_");
 
   // 단계 A: 페이지 메타 스펙 빌드 (구조 연산 전담)
-  const pageSpecs = buildPageSpecs();
+  const pageSpecs = buildPageSpecs(computedGridRows);
 
   // 단계 B: DOM 페이지 래퍼 보존 및 조율 (엘리먼트 풀 재사용 기법)
-  adjustDOMWrappersPool(container, pageSpecs, currentLayoutSignature);
+  adjustDOMWrappersPool(container, pageSpecs, computedGridRows);
 
   // 단계 C: 각 지면 서브 렌더러 분기 및 가상 렌더링 (데이터 바인딩 전담)
-  renderPageContents(pageSpecs, currentLayoutSignature);
+  renderPageContents(pageSpecs, currentLayoutSignature, computedGridRows);
 
   // 단계 D: 실시간 메타 데이터 동기화 및 부속 상태 갱신
   updateHeaderAndTitle();

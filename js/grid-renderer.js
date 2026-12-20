@@ -52,7 +52,7 @@ function createCharCountLabels(
 function createGrid(spec, optRows, cellsPerPage) {
   const colsNum = parseInt(AppState.gridCols);
 
-  const usableWidthMm = ManuscriptEngine.getUsableGridWidthMm(colsNum);
+  const usableWidthMm = ManuscriptEngine.getUsableGridWidthMm();
 
   const cellWidthMm = usableWidthMm / colsNum;
 
@@ -97,7 +97,7 @@ function createGridSvg(colsNum, optRows) {
   svg.setAttribute("width", "100%");
   svg.setAttribute("height", "100%");
 
-  const usableWidthMm = ManuscriptEngine.getUsableGridWidthMm(colsNum);
+  const usableWidthMm = ManuscriptEngine.getUsableGridWidthMm();
 
   const cellWidthMm = usableWidthMm / colsNum;
 

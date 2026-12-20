@@ -71,9 +71,10 @@ function setupSliderDefaults() {
 function syncPracticeOptions() {
   // 저장 파일에는 실제 불투명도를 유지하고, 게이지의 70%를 기존 농도에 맞춘다.
   const opacity = AppState.traceOpacity;
-  const percent = Math.round(opacity <= 0.2
-    ? opacity * 70 / 0.2
-    : 70 + (opacity - 0.2) * 30 / 0.8);
+  const base = DEFAULT_APP_STATE.traceOpacity;
+  const percent = Math.round(opacity <= base
+    ? opacity * 70 / base
+    : 70 + (opacity - base) * 30 / (1 - base));
   document.getElementById("trace-opacity").value = percent;
   document.getElementById("trace-percent").value = percent + "%";
   const rows = document.getElementById("practice-rows");
@@ -1076,9 +1077,10 @@ async function initApp() {
   setupSliderDefaults();
   document.getElementById("trace-opacity").addEventListener("input", e => {
     const percent = Number(e.target.value);
+    const base = DEFAULT_APP_STATE.traceOpacity;
     AppState.traceOpacity = percent <= 70
-      ? percent / 70 * 0.2
-      : 0.2 + (percent - 70) / 30 * 0.8;
+      ? percent / 70 * base
+      : base + (percent - 70) / 30 * (1 - base);
     syncPracticeOptions();
     markStateChanged();
   });

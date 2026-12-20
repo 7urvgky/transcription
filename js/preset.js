@@ -63,19 +63,25 @@ function getPresetGridMetrics() {
   const preset = getActiveManuscriptPreset();
   const pageWidthMm = preset.orientation === "portrait" ? 210 : 297;
   const pageHeightMm = preset.orientation === "portrait" ? 297 : 210;
-  const sideMarginMm = 14;
-  // 학생 정보가 표시되어도 격자 행 수·셀 크기가 달라지지 않게
-  // 항상 동일한 상단 공간을 예약한다.
-  const topReservedMm = 25;
-  const bottomReservedMm = 14;
+  const config = SETTINGS.manuscriptPreset;
+  const { sideMarginMm, topReservedMm, bottomReservedMm } = config;
+  // 프리셋은 격자를 중앙에 둔다. 위·아래 확보량의 합으로 사용 가능한 높이를 정한다.
+  // 큰 글꼴이나 넓은 실선 간격을 지정해도 학생 정보와 표식의 공간을 확보한다.
+  const gap = SETTINGS.manuscript.gridLineGap;
+  const infoHeight = Math.max(29, config.studentInfoFontSizePx * 1.5 + 2) * 25.4 / 96;
+  const labelHeight = Math.max(config.numberFontSizePx, config.footerFontSizePx) * 25.4 / 96;
+  const reserved = Math.max(
+    (topReservedMm + bottomReservedMm) / 2,
+    config.studentInfoTopMm + infoHeight + gap + 0.5,
+    gap + 2 + labelHeight + 5,
+  );
   const rowGapMm = AppState.traditionalGrid
     ? Number(SETTINGS.manuscript.traditionalRowGap) || 0
     : 0;
   const widthBasedCellMm = (pageWidthMm - sideMarginMm * 2) / preset.cols;
   const heightBasedCellMm =
     (pageHeightMm -
-      topReservedMm -
-      bottomReservedMm -
+      2 * reserved -
       rowGapMm * Math.max(0, preset.rows - 1)) /
     preset.rows;
   const cellWidthMm = Math.max(
@@ -259,12 +265,12 @@ function createPresetStudentInfo() {
   const info = document.createElement("div");
   info.className = "absolute flex items-center font-bold text-slate-700";
   info.style.top = `${SETTINGS.manuscriptPreset.studentInfoTopMm}mm`;
-  info.style.left = "18mm";
+  info.style.left = SETTINGS.manuscriptPreset.studentInfoLeftMm + "mm";
   // 고정 폭을 두면 페이지 중간에서 학생 정보가 잘리므로,
   // 좌우 여백 사이의 모든 너비를 사용한다. 설정값은 최소 폭으로만 쓴다.
-  info.style.right = "14mm";
+  info.style.right = SETTINGS.manuscriptPreset.sideMarginMm + "mm";
   info.style.minWidth = `${SETTINGS.manuscriptPreset.studentInfoWidthMm}mm`;
-  info.style.maxWidth = "calc(100% - 28mm)";
+  info.style.maxWidth = `calc(100% - ${2 * SETTINGS.manuscriptPreset.sideMarginMm}mm)`;
   info.style.gap = `${SETTINGS.manuscriptPreset.studentInfoGapMm}mm`;
   info.style.fontSize = `${SETTINGS.manuscriptPreset.studentInfoFontSizePx}px`;
   const placeholders = getBlankPlaceholders();

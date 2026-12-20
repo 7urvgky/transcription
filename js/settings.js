@@ -1,181 +1,13 @@
 "use strict";
 
 /**
- * 필사 용지 만들기 기본 설정
- *
- * 변경 시 앱 전체에 적용
+ * 필사 용지 만들기 설정
+ * 1~3절에서 값을 수정한 뒤 새로고침한다. 저장한 작업을 열면 그 작업의 선택값이 우선한다.
+ * 길이는 별도 표시가 없으면 mm, 색은 #RRGGBB, 불투명도는 0~1이다.
+ * 항목 옆 숫자는 권장 범위이자 허용 범위다. 원래 값은 4절 각 검증 규칙의 첫 번째 인수다.
+ * 주석의 범위를 벗어나면 4절의 기본값으로 해당 항목만 복원하고 콘솔에 알린다.
  */
-
-const SETTINGS = {
-  workspace: {
-    recentLimit: 10, // 이 브라우저에 자동 보관할 최근 작업 수
-  },
-  // =====================================================
-  // 페이지 레이아웃(mm)
-  // =====================================================
-  layout: {
-    // 페이지 기본 여백
-    pageTopPadding: 18,
-    pageSidePadding: 20,
-    pageBottomPadding: 15,
-  },
-
-  // =====================================================
-  // 하단 라벨
-  // =====================================================
-  footer: {
-    source: "원문 읽기",
-    guide: "따라 쓰기",
-    empty: "원고지",
-  },
-
-  // =====================================================
-  // 원문 보기 페이지 설정
-  // =====================================================
-  sourcePage: {
-    readingOptions: {
-      sourceFontSize: Array.from({ length: 17 }, (_, i) => (i + 8) + "pt"),
-      sourceFontFamily: ["serif", "sans"],
-      sourceLineSpacing: ["auto", "140%", "160%", "180%", "200%", "220%", "240%", "260%", "280%", "300%"],
-      sourceColumnCount: ["auto", "1", "2", "3"],
-    },
-    // 가로·세로 원문 본문 줄바꿈 기준. "word"는 어절 단위, "character"는 문자 단위
-    lineBreakMode: "character",
-
-    landscapeColumnGap: 15, // 가로 모드 열 간격 mm
-    showLandscapeColumnDivider: true, // 원문 단 사이 점선 표시
-    landscapeColumnDividerWidthMm: 0.25, // 중앙 점선 두께
-    landscapeColumnDividerDashMm: 1, // 중앙 점선의 선 길이
-    landscapeColumnDividerGapMm: 1, // 중앙 점선의 선 간격
-
-    // 여백
-    sourceHeaderBottom: 5, // 원문 보기 헤더 아래 여백 mm
-    sourceTitleTop: 0, // 원문 보기 헤더와 제목 사이 여백 mm
-    sourceTitleBottom: 2, // 원문 보기 제목과 본문 사이 여백 mm
-    sourceBodyBottom: 5, // 테두리와 꼬리말 사이 간격 mm
-    sourceContentBottom: 2, // 테두리 안쪽 아래 여백 mm
-    headerLeftText: "", // 원문 보기 2페이지 이후 왼쪽 상단 머리말
-
-    sourceFooterBottom: 0, // 원문 보기 꼬리말의 페이지 하단 여백 mm
-  },
-
-  // =====================================================
-  // 원고지 설정
-  // =====================================================
-  manuscript: {
-    // 글자
-    charScale: 0.8, // 원고지 칸 대비 글자 크기
-    traceOpacity: 0.2, // 따라쓰기 글자 투명도
-
-    // 여백
-    gridHeaderBottom: 0, // 원고지 헤더와 원고지 제목 간격 mm
-
-    titleTopGap: 5, // 원고지 제목 위 간격 mm
-
-    gridLineGap: 2.5, // 원고지와 위 아래 실선 간격 mm
-    showHorizontalLines: true, // 원고지 위·아래 실선 표시
-    titleLineGap: 2, // 원고지 제목과 위 실선 간격 mm
-    horizontalLineExtraWidth: 1, // 원고지 위 아래 실선 추가 길이 조절
-
-    // 꼬리말
-    // 페이지 안쪽 바닥에서 footer까지의 거리(mm)
-    footerBottom: 13,
-
-    // 전통 원고지
-    traditionalRowGap: 2.5, // 한 행의 원고지와 다음 행의 원고지 사이의 실제 여백
-  },
-
-  linenote: {
-    notetitletopmargin: 5, // 줄 노트 글 제목 위 여백
-    notetopmargin: 5, // 줄 노트 원고지 위 여백
-  },
-
-  // 프리셋 원고지 전용 표식·학생 정보 위치 설정
-  manuscriptPreset: {
-    numberFontSizePx: 14, // No. 글자 크기 (기존 12px의 약 1.3배)
-    footerFontSizePx: 14, // 줄 수 × 칸 수 글자 크기
-    numberUnderlineWidthMm: 20, // No. 옆 밑줄 길이 (1.5cm)
-    studentInfoTopMm: 8, // 학생 정보의 페이지 위쪽 위치
-    studentInfoFontSizePx: 14, // 학생 정보 글자 크기
-    studentInfoGapMm: 8, // 학생 정보 항목 사이 간격
-    studentInfoWidthMm: 125, // 페이지 왼쪽에 모아 둘 학생 정보의 최대 폭
-    numberInsetFromRightMm: 1.5, // No.를 원고지 오른쪽 선에서 왼쪽으로 들이는 정도
-    footerInsetFromLeftMm: 1.5, // 푸터를 원고지 왼쪽 선에서 오른쪽으로 들이는 정도
-    horizontalLineExtraWidthMm: 1, // 원고지 폭 대비 위·아래 실선의 추가 길이
-  },
-
-  // 원고지 선 설정
-  stroke: {
-    // 선 두께
-    borderMm: 0.5, // 원고지 외곽선
-    gridLineMm: 0.25, // 원고지 격자
-    gridColor: "#69afa0", // 원고지 색
-    gridOpacity: 1.0, // 원고지 선 투명도
-  },
-
-  // =====================================================
-  // 가이드 설정
-  // =====================================================
-  guide: {
-    // 점선
-    dashMm: 0.6, // 길이
-    gapMm: 0.3926, // 간격
-    guideLineMm: 0.25, // 두께
-
-    // 십자
-    crossGuide: true,
-    crossGuideColor: "#ff0000",
-    crossGuideOpacity: 0.35,
-
-    // 왼쪽 삼각형
-    leftTriangleGuide: false,
-    leftTriangleGuideColor: "#ff0000",
-    leftTriangleGuideOpacity: 0.35,
-
-    // 위쪽 삼각형
-    topTriangleGuide: false,
-    topTriangleGuideColor: "#ff0000",
-    topTriangleGuideOpacity: 0.35,
-
-    // 마름모
-    diamondGuide: false,
-    diamondGuideColor: "#ff0000",
-    diamondGuideOpacity: 0.35,
-
-    // 네모
-    squareGuide: false,
-    squareGuideColor: "#ff0000",
-    squareGuideOpacity: 0.35,
-
-    // 네모 크기
-    // 0.1 = 상하좌우 각 10% 안쪽
-    // 실제 네모 크기 = 80%
-    squareGuideInset: 0.1,
-  },
-
-  // =====================================================
-  // 초기 문서 상태
-  // =====================================================
-  defaults: {
-    // 원고지
-    gridCols: "20", // 원고지 기본 칸 수 10칸, 12칸, 14칸, 16칸, 18칸, 20칸, 22칸, 24칸
-    orientation: "portrait",
-
-    // 학생 정보
-    schoolName: "건국초등학교",
-    gradeInfo: "",
-    studentName: "",
-
-    // 학생 정보 비어 있을 때
-    emptySchoolPlaceholder: "",
-    emptyGradePlaceholder: "_______학년 _______반",
-    emptyNamePlaceholder: "",
-
-    // 기본 제목
-    articleTitle: "별 헤는 밤",
-
-    // 기본 원문
-    sourceText: `계절이 지나가는 하늘에는
+const EXAMPLE_SOURCE = `계절이 지나가는 하늘에는
 가을로 가득 차 있습니다.
 
 나는 아무 걱정도 없이
@@ -192,6 +24,208 @@ const SETTINGS = {
 별 하나에 쓸쓸함과
 별 하나에 동경과
 별 하나에 시와
-별 하나에 어머니, 어머니`,
+별 하나에 어머니, 어머니`;
+
+const SETTINGS = createSettings({
+  // 1. 일반 설정 ─ 새 작업의 시작값과 문구
+  workspace: {
+    recentLimit: 10, // 1~50개. 줄이면 다음 저장 시 오래된 작업부터 목록에서 제외된다.
   },
-};
+  defaults: {
+    orientation: "portrait", // portrait 세로, landscape 가로
+    gridCols: "20", // "10"부터 "24"까지 짝수 또는 "line" (줄 노트)
+    schoolName: "건국초등학교", // 학생 정보는 각 10자까지
+    gradeInfo: "",
+    studentName: "",
+    emptySchoolPlaceholder: "", // 학교 이름이 비었을 때 표시할 문구, 최대 20자
+    emptyGradePlaceholder: "_______학년 _______반", // 최대 30자
+    articleTitle: "별 헤는 밤",
+    sourceText: EXAMPLE_SOURCE, // 파일 상단의 예시 또는 직접 입력한 문자열
+  },
+  footer: {
+    source: "원문 읽기", // 꼬리말 세 문구와 아래 headerLeftText는 각각 최대 40자
+    guide: "따라 쓰기",
+    empty: "원고지",
+  },
+
+  // 2. 디자인 설정 ─ 원고지 선과 가이드
+  stroke: {
+    borderMm: 0.5, // 외곽선 0.1~1
+    gridLineMm: 0.25, // 칸 경계 0.05~0.8
+    gridColor: "#69afa0",
+    gridOpacity: 1,
+  },
+  guide: {
+    dashMm: 0.6, // 점선 한 획 0.1~5
+    gapMm: 0.3926, // 획 사이 0.1~5
+    guideLineMm: 0.25, // 두께 0.05~0.8
+    crossGuide: true,
+    crossGuideColor: "#ff0000",
+    crossGuideOpacity: 0.35,
+    leftTriangleGuide: false,
+    leftTriangleGuideColor: "#ff0000",
+    leftTriangleGuideOpacity: 0.35,
+    topTriangleGuide: false,
+    topTriangleGuideColor: "#ff0000",
+    topTriangleGuideOpacity: 0.35,
+    diamondGuide: false,
+    diamondGuideColor: "#ff0000",
+    diamondGuideOpacity: 0.35,
+    squareGuide: false,
+    squareGuideColor: "#ff0000",
+    squareGuideOpacity: 0.35,
+    squareGuideInset: 0.1, // 각 변의 안쪽 비율 0.025~0.25. 0.1이면 크기 80%
+  },
+
+  // 3. 지면 설정 ─ A4 원문, 일반 원고지, 줄 노트
+  layout: {
+    pageTopPadding: 18, // 위 8~35. 머리말을 숨긴 원고지는 중앙 정렬
+    pageSidePadding: 20, // 좌우 각각 12~30. 가로·세로의 실제 지면 폭에서 뺀다.
+    pageBottomPadding: 15, // 아래 8~35. 원고지는 꼬리말 공간도 별도로 확인한다.
+  },
+  sourcePage: {
+    lineBreakMode: "character", // character 문자 단위, word 어절 단위
+    headerLeftText: "", // 원문 둘째 쪽부터 왼쪽 머리말
+    sourceHeaderBottom: 5, // 학생 정보 아래 0~15
+    sourceTitleTop: 0, // 제목 위 0~10. 학생 정보 아래 간격과 합산
+    sourceTitleBottom: 2, // 제목과 본문 사이 0~15
+    sourceBodyBottom: 5, // 테두리와 꼬리말 사이 0~15
+    sourceContentBottom: 2, // 테두리 안쪽 아래 0~10
+    sourceFooterBottom: 0, // 페이지 아래 기본 여백에 더할 값 0~15
+    // 이름에 landscape가 들어가지만 세로·가로 다단에 모두 적용된다.
+    landscapeColumnGap: 15, // 단 사이 3~20
+    showLandscapeColumnDivider: true,
+    landscapeColumnDividerWidthMm: 0.25, // 두께 0.05~1
+    landscapeColumnDividerDashMm: 1, // 한 획 0.1~5
+    landscapeColumnDividerGapMm: 1, // 획 사이 0.1~5
+  },
+  manuscript: {
+    charScale: 0.8, // 칸 대비 글자 비율 0.4~0.9
+    traceOpacity: 0.2, // 농도 게이지 70%에서의 실제 불투명도 0.01~0.99
+    gridHeaderBottom: 0, // 학생 정보 아래 0~10
+    titleTopGap: 5, // 제목 위 0~15. 학생 정보 아래 간격과 합산
+    titleLineGap: 2, // 제목과 위 실선 사이 0~10
+    gridLineGap: 2.5, // 격자와 위·아래 실선 사이 0~6. 프리셋 표식에도 적용
+    showHorizontalLines: true, // 원고지 위·아래 실선
+    horizontalLineExtraWidth: 1, // 실선 전체 추가 폭 0~8
+    footerBottom: 13, // 용지 아래 끝에서 꼬리말 아래까지 5~25
+    traditionalRowGap: 2.5, // 줄 사이 간격 0~5. 프리셋 칸 크기에도 영향
+  },
+  linenote: {
+    sideInsetMm: 4, // 기본 좌우 여백에 각각 추가 0~10
+    notetitletopmargin: 5, // 제목 위 0~15
+    notetopmargin: 5, // 첫 줄 위 0~15
+  },
+  manuscriptPreset: {
+    // 프리셋은 일반 여백과 독립적이다. 고정 행·열을 유지하며 격자를 중앙에 배치한다.
+    sideMarginMm: 14, // 좌우 최소 여백 10~30
+    topReservedMm: 25, // 높이 계산용 위쪽 확보량 20~40
+    bottomReservedMm: 14, // 아래쪽 확보량 10~30. 위·아래 합계의 절반씩 양쪽에 남긴다.
+    studentInfoTopMm: 8, // 학생 정보 시작점 4~16
+    studentInfoLeftMm: 18, // 왼쪽 시작점 10~30
+    studentInfoFontSizePx: 14, // 글자 크기 10~18px
+    studentInfoGapMm: 8, // 항목 사이 2~12
+    studentInfoWidthMm: 125, // 학생 정보 최소 폭 80~145
+    numberFontSizePx: 14, // No. 글자 크기 10~18px
+    footerFontSizePx: 14, // 줄 수 × 칸 수 글자 크기 10~18px
+    numberUnderlineWidthMm: 20, // No. 밑줄 5~40
+    numberInsetFromRightMm: 1.5, // 오른쪽 안쪽 여백 0~10
+    footerInsetFromLeftMm: 1.5, // 왼쪽 안쪽 여백 0~10
+    horizontalLineExtraWidthMm: 1, // 실선 전체 추가 폭 0~8
+  },
+});
+
+// 4. 시스템 설정 ─ 입력 검증과 기본값. 아래는 메뉴·저장 파일과 함께 관리한다.
+function createSettings(input = {}) {
+  function rule(fallback, valid) {
+    return { fallback, valid };
+  }
+  const number = (value, min, max) => rule(value, n => Number.isFinite(n) && n >= min && n <= max);
+  const text = (value, max = Infinity) => rule(value, s => typeof s === "string" && s.length <= max);
+  const bool = value => rule(value, b => typeof b === "boolean");
+  const color = value => rule(value, c => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c));
+  const choice = (value, choices) => rule(value, x => choices.includes(x));
+  const opacity = value => number(value, 0, 1);
+  const schema = {
+    workspace: { recentLimit: rule(10, n => Number.isInteger(n) && n >= 1 && n <= 50) },
+    defaults: {
+      orientation: choice("portrait", ["portrait", "landscape"]),
+      gridCols: choice("20", ["10", "12", "14", "16", "18", "20", "22", "24", "line"]),
+      schoolName: text("건국초등학교", 10), gradeInfo: text("", 10), studentName: text("", 10),
+      emptySchoolPlaceholder: text("", 20), emptyGradePlaceholder: text("_______학년 _______반", 30),
+      articleTitle: text("별 헤는 밤"), sourceText: text(EXAMPLE_SOURCE),
+    },
+    footer: { source: text("원문 읽기", 40), guide: text("따라 쓰기", 40), empty: text("원고지", 40) },
+    stroke: {
+      borderMm: number(0.5, 0.1, 1), gridLineMm: number(0.25, 0.05, 0.8),
+      gridColor: color("#69afa0"), gridOpacity: opacity(1),
+    },
+    guide: {
+      dashMm: number(0.6, 0.1, 5), gapMm: number(0.3926, 0.1, 5),
+      guideLineMm: number(0.25, 0.05, 0.8), squareGuideInset: number(0.1, 0.025, 0.25),
+    },
+    layout: {
+      pageTopPadding: number(18, 8, 35), pageSidePadding: number(20, 12, 30),
+      pageBottomPadding: number(15, 8, 35),
+    },
+    sourcePage: {
+      lineBreakMode: choice("character", ["character", "word"]), headerLeftText: text("", 40),
+      sourceHeaderBottom: number(5, 0, 15), sourceTitleTop: number(0, 0, 10),
+      sourceTitleBottom: number(2, 0, 15), sourceBodyBottom: number(5, 0, 15),
+      sourceContentBottom: number(2, 0, 10), sourceFooterBottom: number(0, 0, 15),
+      landscapeColumnGap: number(15, 3, 20), showLandscapeColumnDivider: bool(true),
+      landscapeColumnDividerWidthMm: number(0.25, 0.05, 1),
+      landscapeColumnDividerDashMm: number(1, 0.1, 5), landscapeColumnDividerGapMm: number(1, 0.1, 5),
+    },
+    manuscript: {
+      charScale: number(0.8, 0.4, 0.9), traceOpacity: number(0.2, 0.01, 0.99),
+      gridHeaderBottom: number(0, 0, 10), titleTopGap: number(5, 0, 15), titleLineGap: number(2, 0, 10),
+      gridLineGap: number(2.5, 0, 6), showHorizontalLines: bool(true),
+      horizontalLineExtraWidth: number(1, 0, 8), footerBottom: number(13, 5, 25),
+      traditionalRowGap: number(2.5, 0, 5),
+    },
+    linenote: {
+      sideInsetMm: number(4, 0, 10), notetitletopmargin: number(5, 0, 15), notetopmargin: number(5, 0, 15),
+    },
+    manuscriptPreset: {
+      sideMarginMm: number(14, 10, 30), topReservedMm: number(25, 20, 40), bottomReservedMm: number(14, 10, 30),
+      studentInfoTopMm: number(8, 4, 16), studentInfoLeftMm: number(18, 10, 30),
+      studentInfoFontSizePx: number(14, 10, 18), studentInfoGapMm: number(8, 2, 12),
+      studentInfoWidthMm: number(125, 80, 145), numberFontSizePx: number(14, 10, 18),
+      footerFontSizePx: number(14, 10, 18), numberUnderlineWidthMm: number(20, 5, 40),
+      numberInsetFromRightMm: number(1.5, 0, 10), footerInsetFromLeftMm: number(1.5, 0, 10),
+      horizontalLineExtraWidthMm: number(1, 0, 8),
+    },
+  };
+  for (const key of ["crossGuide", "leftTriangleGuide", "topTriangleGuide", "diamondGuide", "squareGuide"]) {
+    schema.guide[key] = bool(key === "crossGuide");
+    schema.guide[key + "Color"] = color("#ff0000");
+    schema.guide[key + "Opacity"] = opacity(0.35);
+  }
+
+  // 누락·오타가 있어도 다른 항목은 유지한다.
+  const result = {};
+  for (const [group, fields] of Object.entries(schema)) {
+    result[group] = {};
+    for (const key of Object.keys(input?.[group] ?? {})) {
+      if (!Object.hasOwn(fields, key)) console.warn(`지원하지 않는 설정 ${group}.${key}을 무시합니다.`);
+    }
+    for (const [key, {fallback, valid}] of Object.entries(fields)) {
+      const value = input?.[group]?.[key];
+      if (valid(value)) {
+        result[group][key] = value;
+      } else {
+        if (value !== undefined) console.warn(`설정 ${group}.${key}의 값이 올바르지 않아 기본값을 사용합니다.`);
+        result[group][key] = fallback;
+      }
+    }
+  }
+  // 메뉴와 저장 파일에서 공통으로 사용하는 지원값 목록
+  result.sourcePage.readingOptions = {
+    sourceFontSize: Array.from({length: 17}, (_, i) => (i + 8) + "pt"),
+    sourceFontFamily: ["serif", "sans"],
+    sourceLineSpacing: ["auto", "140%", "160%", "180%", "200%", "220%", "240%", "260%", "280%", "300%"],
+    sourceColumnCount: ["auto", "1", "2", "3"],
+  };
+  return result;
+}
