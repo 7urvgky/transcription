@@ -38,7 +38,8 @@ function traceFit(text, size, limit, preferred = 1) {
       middle: traceInkMiddle(text, m) });
   }
   const metric = traceMetrics.get(key);
-  const scale = Math.min(preferred, limit / Math.max(1, metric.width * size / 100));
+  // 고리 모양 마침표는 실제 획이 칸에 들어가면 원래 크기를 유지한다.
+  const scale = Math.min(text === "。" ? 1 : preferred, limit / Math.max(1, metric.width * size / 100));
   return { scale, baseline: metric.middle * size / 100, offset: metric.center * size / 100 * scale };
 }
 
@@ -51,9 +52,11 @@ function appendLayoutTexts(svgHtml, layout) {
     const width = index === 0 && layout.type.startsWith("squeezed")
       ? (layout.chars.length === 3 ? 53 : 66) : limit;
     const { scale, offset, baseline } = traceFit(item.text, item.fontSize, width, item.scaleX);
-    svgHtml += `<text x="0" y="${item.y + baseline}" text-anchor="middle"
+    // 줄 끝에서 폭이 부족해도 원의 중심과 가로세로 비율을 유지한다.
+    const scaleY = item.text === "。" ? scale : 1;
+    svgHtml += `<text x="0" y="${item.y / scaleY + baseline}" text-anchor="middle"
       font-size="${item.fontSize}" class="fill-current text-slate-800"
-      transform="translate(${item.x - offset}, 0) scale(${scale}, 1)">${escapeHTML(item.text)}</text>`;
+      transform="translate(${item.x - offset}, 0) scale(${scale}, ${scaleY})">${escapeHTML(item.text)}</text>`;
   });
   return svgHtml;
 }

@@ -89,6 +89,7 @@ function getPunctY(char) {
   const key = markKey(char);
   if (/^[「『]$/.test(key)) return 33;
   if (/^[」』]$/.test(key)) return 67;
+  if (key === "<" || key === ">") return CENTER_Y + 2.5;
   if (isPeriodOrComma(key)) return PERIOD_Y;
   if (key === "_") return 82;
   if (/^[′″‴`´]$/.test(key)) return QUOTE_Y;

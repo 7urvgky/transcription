@@ -133,7 +133,7 @@ test("단독 부호와 한 칸에 묶인 부호가 같은 높이 기준을 쓴�
     code + "\n({ isGridMark, getPunctY })", { AppState: { charScale: 0.8 } },
   );
   for (const [marks, y] of [
-    ["“”‘’＂＇", 32], [":;：；·+-=×÷~!?()[]※★", 50], [".,。、", 74], ["_", 82],
+    ["“”‘’＂＇", 32], ["<>＜＞", 52.5], [":;：；·+-=×÷~!?()[]※★", 50], [".,。、", 74], ["_", 82],
   ]) {
     for (const mark of marks) {
       assert.ok(isGridMark(mark), mark);

@@ -4,7 +4,7 @@
 const root = self.registration.scope;
 const prefix = "transcription:" + root + ":";
 // 오프라인 파일 구성이 바뀌면 이 번호를 올린다.
-const version = "0.122016";
+const version = "0.122017";
 // 같은 공개 버전에서 캐시 구조를 바꿀 때도 기존 저장소를 건드리지 않는다.
 const cacheName = prefix + version + "-bundle1";
 const url = path => new URL(path, root).href;
