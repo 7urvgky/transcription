@@ -466,6 +466,7 @@ function buildPageSpecs() {
 
 // 1. renderPages() 전체 조판 엔진 책임 분배 실행계획부
 function renderPages() {
+  rememberPreviewPosition();
   syncPracticeOptions();
   const container = document.getElementById("pages-container");
   const computedGridRows = getActiveGridRows(AppState.gridCols);

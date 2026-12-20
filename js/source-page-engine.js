@@ -17,6 +17,7 @@ function sourceColumns(content) {
 
 function sourceParagraph(segment) {
   const p = document.createElement("p");
+  p.dataset.offset = segment.offset;
   p.style.margin = "0";
   p.style.whiteSpace = "break-spaces";
   p.style.textIndent = segment.isContinued || !segment.text ? "0" : "1.5em";
@@ -77,18 +78,20 @@ SourcePageEngine.paginateSourceText = function (paragraphs) {
       pages.push({ fontSize, segments, lineHeight: measured.lineHeight });
     }
     nextColumn();
+    let offset = 0;
     for (const paragraph of paragraphs) {
       let text = displayQuotes(paragraph);
       let isContinued = false;
       while (true) {
         const target = columns[column];
-        const segment = { text, isContinued, column };
+        const segment = { text, isContinued, column, offset };
         const p = sourceParagraph(segment);
         target.appendChild(p);
         const bottom = target.getBoundingClientRect().bottom + 0.01;
         const fits = () => p.getBoundingClientRect().bottom <= bottom;
         if (fits()) {
           segments.push(segment);
+          offset += text.length + 1;
           break;
         }
 
@@ -116,6 +119,7 @@ SourcePageEngine.paginateSourceText = function (paragraphs) {
             if (p.offsetHeight === fullHeight) end = space + 1;
           }
           segments.push({ ...segment, text: text.slice(0, end) });
+          offset += end;
           text = text.slice(end);
           isContinued = true;
         } else if (!p.previousElementSibling && pages.length > 1) {

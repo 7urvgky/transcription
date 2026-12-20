@@ -76,8 +76,9 @@ function syncPracticeOptions() {
     : 70 + (opacity - 0.2) * 30 / 0.8);
   document.getElementById("trace-opacity").value = percent;
   document.getElementById("trace-percent").value = percent + "%";
-  document.getElementById("practice-rows").checked = AppState.practiceRows;
-  document.getElementById("practice-options").hidden = !AppState.patternGuide;
+  const rows = document.getElementById("practice-rows");
+  rows.checked = AppState.practiceRows;
+  rows.disabled = !AppState.patternGuide;
   document.documentElement.style.setProperty("--trace-opacity", AppState.traceOpacity);
 }
 
@@ -668,16 +669,72 @@ function cachePageDimensions() {
   }
 }
 
+// 배율 적용이 끝날 때까지 첫 변경 직전의 위치를 보관한다.
+let previewPosition = null;
+function rememberPreviewPosition() {
+  if (previewPosition || window.scrollY < 1 || matchMedia("print").matches) return;
+  const pages = [...document.querySelectorAll("#pages-container > .page-scale-wrapper")];
+  const center = innerHeight / 2;
+  const page = pages.find(el => el.getBoundingClientRect().bottom >= center) || pages.at(-1);
+  if (!page) return;
+  const box = page.getBoundingClientRect();
+  if (!box.height || box.top >= innerHeight || box.bottom <= 0) return;
+  const mode = page.dataset.pageMode;
+  const position = {
+    mode, index: pages.filter(el => el.dataset.pageMode === mode).indexOf(page),
+    fraction: (center - box.top) / box.height,
+  };
+  // 원문은 재조판 후 쪽 수와 단 수가 바뀌어도 같은 본문 위치를 찾는다.
+  if (page.dataset.pageType === "source") {
+    const paragraphs = page.querySelectorAll(".p-inner-content p[data-offset]");
+    for (const p of paragraphs) {
+      const rect = p.getBoundingClientRect();
+      if (rect.bottom < center) continue;
+      const fraction = Math.max(0, (center - rect.top) / rect.height);
+      position.offset = +p.dataset.offset + fraction * p.textContent.length;
+      position.y = Math.max(center, rect.top);
+      break;
+    }
+  }
+  previewPosition = position;
+}
+
+function restorePreviewPosition(wrappers) {
+  const pos = previewPosition;
+  previewPosition = null;
+  if (!pos || matchMedia("print").matches) return;
+  const pages = [...wrappers].filter(el => el.dataset.pageMode === pos.mode);
+  const page = pages[Math.min(pos.index, pages.length - 1)];
+  if (!page) return;
+  let delta;
+  if (pos.offset !== undefined) {
+    for (const p of document.querySelectorAll("#pages-container .p-inner-content p[data-offset]")) {
+      const offset = pos.offset - Number(p.dataset.offset);
+      if (offset < 0 || offset >= p.textContent.length) continue;
+      const rect = p.getBoundingClientRect();
+      delta = rect.top + rect.height * offset / p.textContent.length - pos.y;
+      break;
+    }
+  }
+  if (delta === undefined) {
+    const rect = page.getBoundingClientRect();
+    delta = rect.top + rect.height * pos.fraction - innerHeight / 2;
+  }
+  if (Math.abs(delta) >= 0.5) window.scrollBy({top: delta, behavior: "instant"});
+}
+
+
 let scaleRequestPending = false;
 function adjustPreviewScale() {
   if (scaleRequestPending) return;
+  rememberPreviewPosition();
   scaleRequestPending = true;
 
   window.requestAnimationFrame(() => {
     scaleRequestPending = false;
 
     const wrappers = document.querySelectorAll(".page-scale-wrapper");
-    if (wrappers.length === 0) return;
+    if (wrappers.length === 0) { previewPosition = null; return; }
 
     const mainArea = document.querySelector("main");
     if (!mainArea) return;
@@ -734,6 +791,7 @@ function adjustPreviewScale() {
       wrapper.style.height = `${pageNaturalHeight * scale}px`;
     });
 
+    restorePreviewPosition(wrappers);
     const indicator = document.getElementById("zoom-indicator-text");
     if (indicator) {
       if (AppState.previewZoomMode === "width") {

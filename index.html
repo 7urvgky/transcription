@@ -5,37 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0f172a" />
     <meta name="apple-mobile-web-app-title" content="필사 용지" />
-    <link rel="manifest" href="./manifest.webmanifest?v=0.122011" />
+    <link rel="manifest" href="./manifest.webmanifest?v=0.122012" />
     <link rel="icon" href="icons/pen-icon-32.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="icons/pen-app.svg" sizes="any" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/pen-icon-180.png" />
-    <script defer src="js/pwa.js?v=0.122011"></script>
+    <script defer src="js/pwa.js?v=0.122012"></script>
     <title>필사 용지 만들기</title>
-    <link rel="stylesheet" href="utilities.css?v=0.122011" />
-    <link rel="stylesheet" href="fonts.css?v=0.122011" />
-    <!-- Version: 0.122011 -->
-    <link rel="stylesheet" href="workspace.css?v=0.122011" />
-    <script src="js/workspace.js?v=0.122011"></script>
-    <link rel="stylesheet" href="style.css?v=0.122011" />
-    <script src="js/settings.js?v=0.122011"></script>
-    <script src="js/app-state.js?v=0.122011"></script>
-    <script src="js/persistence.js?v=0.122011"></script>
-    <script src="js/ui-controller.js?v=0.122011"></script>
+    <link rel="stylesheet" href="utilities.css?v=0.122012" />
+    <link rel="stylesheet" href="fonts.css?v=0.122012" />
+    <!-- Version: 0.122012 -->
+    <link rel="stylesheet" href="workspace.css?v=0.122012" />
+    <script src="js/workspace.js?v=0.122012"></script>
+    <link rel="stylesheet" href="style.css?v=0.122012" />
+    <script src="js/settings.js?v=0.122012"></script>
+    <script src="js/app-state.js?v=0.122012"></script>
+    <script src="js/persistence.js?v=0.122012"></script>
+    <script src="js/ui-controller.js?v=0.122012"></script>
 
-    <script src="js/renderer.js?v=0.122011"></script>
-    <script src="js/grid-renderer.js?v=0.122011"></script>
+    <script src="js/renderer.js?v=0.122012"></script>
+    <script src="js/grid-renderer.js?v=0.122012"></script>
 
-    <script src="js/manuscript-engine.js?v=0.122011"></script>
-    <script src="js/source-page-engine.js?v=0.122011"></script>
+    <script src="js/manuscript-engine.js?v=0.122012"></script>
+    <script src="js/source-page-engine.js?v=0.122012"></script>
 
-    <script src="js/traditional-grid.js?v=0.122011"></script>
+    <script src="js/traditional-grid.js?v=0.122012"></script>
 
-    <script src="js/page-common.js?v=0.122011"></script>
-    <script src="js/source-page.js?v=0.122011"></script>
-    <script src="js/line-note-page.js?v=0.122011"></script>
-    <script src="js/grid-page-general.js?v=0.122011"></script>
-    <script src="js/preset.js?v=0.122011"></script>
-    <!-- Version: 0.122011 -->
+    <script src="js/page-common.js?v=0.122012"></script>
+    <script src="js/source-page.js?v=0.122012"></script>
+    <script src="js/line-note-page.js?v=0.122012"></script>
+    <script src="js/grid-page-general.js?v=0.122012"></script>
+    <script src="js/preset.js?v=0.122012"></script>
+    <!-- Version: 0.122012 -->
   </head>
   <body class="min-h-screen flex flex-col">
     <header
@@ -46,7 +46,7 @@
         <div>
           <h1 class="text-lg font-bold tracking-tight">필사 용지 만들기</h1>
           <div class="text-[10px] text-slate-400 font-medium tracking-wide">
-            Ver. 0.122011
+            Ver. 0.122012
           </div>
         </div>
       </div>
@@ -58,7 +58,7 @@
       class="flex-1 flex flex-col lg:flex-row min-h-0"
     >
       <!-- 왼쪽 사이드바 -->
-      <aside
+      <aside id="sidebar"
         class="w-full bg-white border-r border-slate-200 no-print shrink-0 flex flex-col"
       >
         <!-- 인쇄 및 PDF 저장 버튼 패널 -->
@@ -1616,6 +1616,18 @@
           </button>
         </div>
       </aside>
+      <div id="sidebar-rail" class="no-print">
+        <div id="sidebar-resize" role="separator" tabindex="0" aria-orientation="vertical"
+          aria-label="설정 메뉴 너비" aria-controls="sidebar" aria-valuemin="340"
+          title="드래그하여 너비 조절 · 더블클릭하여 기본 너비로 복원"></div>
+        <button id="sidebar-toggle" type="button" aria-expanded="true" aria-controls="sidebar">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 3 5 8l5 5"/>
+          </svg>
+          <span>설정 메뉴 접기</span>
+        </button>
+      </div>
 
       <!-- 미리보기 프레임 처리 구역 -->
       <main
@@ -1836,6 +1848,6 @@
       </div>
     </div>
 
-    <script src="js/main.js?v=0.122011"></script>
+    <script src="js/main.js?v=0.122012"></script>
   </body>
 </html>

@@ -293,6 +293,7 @@ function importSettings(event) {
 
 // 파일과 브라우저 보관함에 공통 적용한다.
 function applyPaperSettings(next) {
+  previewPosition = null;
   Object.assign(AppState, next);
   document.getElementById("pages-container").replaceChildren();
   applyLoadedDataToUI();

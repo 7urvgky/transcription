@@ -220,8 +220,50 @@
   .reading-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+#practice-options:has(input:disabled) { opacity: 0.45; }
+#practice-options:has(input:disabled) label { cursor: not-allowed; }
 #practice-options {
   margin-left: 6px;
   padding-left: 18px;
   border-left: 2px solid #cbd5e1;
+}
+
+/* 메뉴 경계는 미리보기 너비와 인쇄 지면에 포함하지 않는다. */
+#sidebar[hidden], #sidebar-resize[hidden] { display: none; }
+@media screen {
+  #sidebar-rail { position: sticky; top: 0; z-index: 3; flex: none; }
+  #sidebar-toggle {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    color: #365488; background: white; border: 1px solid #cbd5e1;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  #sidebar-toggle:hover { background: #edf4fa; }
+  #sidebar-toggle[aria-expanded="false"] svg { transform: rotate(180deg); }
+  #pages-container { overflow-anchor: none; }
+}
+@media screen and (min-width: 1024px) {
+  #main-layout-container > #sidebar { width: var(--sidebar-width, 380px); }
+  #sidebar-rail { width: 0; height: 100vh; pointer-events: none; }
+  #sidebar-toggle {
+    position: absolute; top: 18px; left: 0; width: 23px; height: 38px;
+    border-radius: 0 8px 8px 0; pointer-events: auto;
+  }
+  #sidebar-toggle span { display: none; }
+  #sidebar-resize {
+    position: absolute; inset: 0 auto 0 -5px; width: 10px; cursor: col-resize;
+    touch-action: none; pointer-events: auto;
+  }
+  #sidebar-resize::after {
+    content: ""; position: absolute; top: 43%; left: 3px; width: 4px;
+    height: 52px; border-radius: 4px; background: #94a3b8;
+  }
+  #sidebar-resize:hover, #sidebar-resize:focus-visible,
+  .resizing-menu #sidebar-resize { background: #36548822; }
+  .resizing-menu { user-select: none; cursor: col-resize; }
+}
+@media screen and (max-width: 1023px) {
+  #sidebar-rail { order: -1; }
+  #sidebar-resize { display: none; }
+  #sidebar-toggle { width: 100%; padding: 8px; }
+  #sidebar-toggle svg { rotate: 90deg; }
 }
