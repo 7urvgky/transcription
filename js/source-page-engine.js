@@ -94,7 +94,10 @@ SourcePageEngine.paginateSourceText = function (paragraphs) {
         }
         if (low) {
           const prefix = chars.slice(0, low).join("");
-          const space = prefix.lastIndexOf(" ");
+          // 문자 단위에서는 단과 페이지 경계에서도 공백까지 되돌아가지 않는다.
+          const space = SETTINGS.sourcePage.lineBreakMode === "character"
+            ? -1
+            : prefix.lastIndexOf(" ");
           let end = prefix.length;
           if (space > 0 && chars[low] !== " ") {
             // 어절 전체를 넘겨도 마지막 줄이 비지 않는 경우만 어절을 유지한다.

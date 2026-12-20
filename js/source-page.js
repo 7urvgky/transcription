@@ -117,7 +117,8 @@ function createSourceBody(innerDiv, spec) {
   pInnerContent.className =
     "font-serif-fixed text-slate-800 leading-[2.2] font-medium w-full text-justify p-inner-content outline-none";
   pInnerContent.style.textJustify = "inter-character";
-  pInnerContent.style.wordBreak = "keep-all";
+  pInnerContent.style.wordBreak =
+    SETTINGS.sourcePage.lineBreakMode === "character" ? "break-all" : "keep-all";
   pInnerContent.style.fontSize = spec.pageData.fontSize;
 
 

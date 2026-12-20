@@ -172,13 +172,15 @@ ManuscriptEngine.parseTextToManuscriptCells = function (text, cols) {
 
       const isAtRowEnd = colIndex === 0 && cells.length > 0;
 
-      // 원고지 마지막 칸의 문자 + 기호일 때 한 칸으로 합침
-      if (isClosingMark(char) && isAtRowEnd) {
-        let targetIdx = cells.length - 1;
-        if (cells[targetIdx] && !cells[targetIdx].isParagraphFiller) {
-          cells[targetIdx].squeezedPunct =
-            (cells[targetIdx].squeezedPunct || "") + char;
-          cells[targetIdx].isSqueezed = true;
+      // 마지막 칸에는 부호를 두 개까지만 담고, 세 번째부터는
+      // 다음 줄 첫 칸에서 일반 문장부호 조합 규칙을 적용한다.
+      if (isAtRowEnd && isClosingMark(char)) {
+        const last = cells[cells.length - 1];
+        const attached = last.squeezedPunct || "";
+        const count = (isPunctuation(last.char) ? 1 : 0) + attached.length;
+        if (!last.isParagraphFiller && count < 2) {
+          last.squeezedPunct = attached + char;
+          last.isSqueezed = true;
           charIdx += 1;
           continue;
         }

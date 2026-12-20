@@ -30,6 +30,9 @@ const SETTINGS = {
   // 원문 보기 페이지 설정
   // =====================================================
   sourcePage: {
+    // 가로·세로 원문 본문 줄바꿈 기준. "word"는 어절 단위, "character"는 문자 단위
+    lineBreakMode: "character",
+
     landscapeColumnGap: 15, // 가로 모드 열 간격 mm
     showLandscapeColumnDivider: true, // 가로 원문 두 단 사이 점선 표시
     landscapeColumnDividerWidthMm: 0.25, // 중앙 점선 두께
