@@ -45,7 +45,14 @@ const PaperWorkspace = (() => {
   function read(key) {
     const data = JSON.parse(localStorage.getItem(keys[key]) || "[]");
     if (!Array.isArray(data)) throw new Error("저장 목록을 읽지 못했습니다.");
-    return data;
+    if (key !== "recent") return data;
+    return data.filter(row => {
+      try {
+        if (typeof row?.id !== "string" || !Number.isFinite(row.time) || !Number.isFinite(new Date(row.time).getTime())) return false;
+        readPaperSettings(row.data);
+        return true;
+      } catch { return false; }
+    });
   }
 
   function write(key, rows) {
@@ -56,11 +63,7 @@ const PaperWorkspace = (() => {
     }
   }
 
-  function snapshot() {
-    const data = {};
-    for (const key of Object.keys(DEFAULT_APP_STATE)) data[key] = AppState[key];
-    return data;
-  }
+  const snapshot = () => documentSnapshot();
 
   // 같은 작업의 연속 편집은 한 항목으로 묶는다.
   function remember() {
@@ -69,8 +72,12 @@ const PaperWorkspace = (() => {
     const json = JSON.stringify(data);
     if (json === lastSnapshot) return activeId;
     if (!isDefaultState() && (data.sourceText.trim() || data.articleTitle.trim())) {
+      const current = read("recent");
+      const existing = current.find(row => row.id === activeId);
+      // 다른 탭이 같은 최근 작업을 변경했다면 그 항목을 보존한다.
+      if (existing && lastSnapshot && JSON.stringify(existing.data) !== lastSnapshot) activeId = null;
       const id = activeId || uid();
-      const rows = read("recent").filter(row => row.id !== id);
+      const rows = current.filter(row => row.id !== id);
       rows.unshift({ id, data, time: Date.now() });
       write("recent", rows.slice(0, SETTINGS.workspace.recentLimit));
       activeId = id;
@@ -87,7 +94,7 @@ const PaperWorkspace = (() => {
   }
 
   function startDocument(data, id = null) {
-    remember();
+    debouncedSave.flush();
     forgetActive();
     activeId = id;
     applyPaperSettings(data);
@@ -134,7 +141,7 @@ const PaperWorkspace = (() => {
   }
 
   function openLibrary() {
-    preparePrint();
+    finishEditing();
     debouncedSave.flush();
     byId("library-info").textContent =
       "이 브라우저에 원문과 학생 정보를 포함한 최근 " + SETTINGS.workspace.recentLimit +
@@ -149,7 +156,7 @@ const PaperWorkspace = (() => {
     byId("close-library").onclick = () => byId("library").close();
     byId("clear-history").onclick = () => {
       if (!confirm("최근 작업 목록을 모두 지울까요? 현재 편집 내용은 유지됩니다.")) return;
-      localStorage.removeItem(keys.recent);
+      try { localStorage.removeItem(keys.recent); } catch { message("저장 목록을 지우지 못했습니다."); return; }
       activeId = null;
       lastSnapshot = JSON.stringify(snapshot());
       drawLibrary();
@@ -183,153 +190,6 @@ const PaperWorkspace = (() => {
     source.addEventListener("input", () => {
       if (!source.value && lastText) forgetActive();
     });
-  }
-
-  function setupNavigator() {
-    const dialog = byId("page-browser");
-    const list = byId("page-thumbs");
-    let observer;
-    byId("close-browser").onclick = () => dialog.close();
-    dialog.addEventListener("click", e => {
-      if (e.target === dialog) dialog.close();
-    });
-    dialog.addEventListener("close", () => {
-      observer?.disconnect();
-      list.replaceChildren();
-    });
-    window.addEventListener("beforeprint", () => {
-      if (dialog.open) dialog.close();
-    });
-    byId("browse-pages").onclick = () => {
-      preparePrint();
-      const pages = Array.from(byId("pages-container").children);
-      if (!pages.length) return;
-      const current = Number(byId("total-pages-badge").textContent.match(/\d+/)?.[0]) || 1;
-      const paper = pages[0].firstElementChild;
-      const width = paper.offsetWidth;
-      const height = paper.offsetHeight;
-      const scale = 154 / Math.max(width, height);
-      byId("browser-count").textContent = pages.length + "쪽";
-      list.style.setProperty("--paper-w", width * scale + "px");
-      list.style.setProperty("--paper-h", height * scale + "px");
-      // 화면에 가까운 쪽만 복제하고 멀어진 쪽은 해제한다.
-      observer = new IntersectionObserver(entries => {
-        for (const { target, isIntersecting } of entries) {
-          const frame = target.firstElementChild;
-          if (!isIntersecting) {
-            frame.replaceChildren();
-            continue;
-          }
-          const copy = pages[target.dataset.index].firstElementChild.cloneNode(true);
-          copy.classList.remove("print-page");
-          copy.inert = true;
-          copy.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"));
-          Object.assign(copy.style, {
-            width: width + "px", height: height + "px", transformOrigin: "top left",
-            transform: "scale(" + scale + ")", margin: "0", boxShadow: "none",
-          });
-          frame.replaceChildren(copy);
-        }
-      }, { root: list, rootMargin: "200px" });
-      pages.forEach((page, index) => {
-        const kind = page.dataset.pageType === "source" ? "원문 읽기"
-          : page.dataset.pageMode === "guide" ? "따라 쓰기"
-          : page.dataset.pageType === "line" ? "빈 줄 노트" : "빈 원고지";
-        const button = action("", () => {
-          dialog.close();
-          page.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
-          updatePageBadge(index + 1, pages.length);
-        }, "page-thumb");
-        const frame = element("div", undefined, "thumb-frame");
-        frame.setAttribute("aria-hidden", "true");
-        button.dataset.index = index;
-        if (index + 1 === current) button.setAttribute("aria-current", "page");
-        button.append(frame, element("span", (index + 1) + "쪽 · " + kind));
-        list.append(button);
-        observer.observe(button);
-      });
-      dialog.showModal();
-      const active = list.children[current - 1] || list.firstElementChild;
-      active.focus({ preventScroll: true });
-      active.scrollIntoView({ block: "center", behavior: "instant" });
-    };
-  }
-
-  function setupSidebar() {
-    const layout = byId("main-layout-container");
-    const toggle = byId("sidebar-toggle");
-    const handle = byId("sidebar-resize");
-    const sidebar = byId("sidebar");
-    const desktop = matchMedia("(min-width: 1024px)");
-    const key = "transcription.sidebar";
-    let width = 380;
-    let collapsed = false;
-    try {
-      const saved = JSON.parse(localStorage.getItem(key));
-      if (Number.isFinite(saved?.width)) width = saved.width;
-      collapsed = saved?.collapsed === true;
-    } catch {}
-    const save = () => {
-      try { localStorage.setItem(key, JSON.stringify({ width, collapsed })); } catch {}
-    };
-    const maximum = () => Math.min(560, Math.floor(innerWidth / 2));
-    function apply() {
-      const actual = Math.max(340, Math.min(maximum(), width));
-      layout.style.setProperty("--sidebar-width", actual + "px");
-      sidebar.hidden = collapsed;
-      handle.hidden = collapsed;
-      handle.setAttribute("aria-valuemax", Math.max(340, maximum()));
-      handle.setAttribute("aria-valuenow", actual);
-      toggle.setAttribute("aria-expanded", String(!collapsed));
-      toggle.title = collapsed ? "설정 메뉴 펼치기" : "설정 메뉴 접기";
-      toggle.setAttribute("aria-label", toggle.title);
-      toggle.querySelector("span").textContent = toggle.title;
-    }
-    function resize(value) {
-      width = Math.max(340, Math.min(maximum(), Math.round(value)));
-      apply();
-      adjustPreviewScale();
-    }
-    toggle.onclick = () => {
-      const mobileMenuVisible = !desktop.matches && !collapsed &&
-        sidebar.getBoundingClientRect().bottom > innerHeight / 2;
-      if (desktop.matches || !mobileMenuVisible && !collapsed) rememberPreviewPosition();
-      collapsed = !collapsed;
-      apply();
-      save();
-      adjustPreviewScale();
-      if (mobileMenuVisible || (!desktop.matches && !collapsed)) {
-        window.scrollTo({ top: layout.offsetTop, behavior: "instant" });
-      }
-    };
-    let grabOffset = 0;
-    handle.onpointerdown = event => {
-      if (event.button !== 0 || !event.isPrimary) return;
-      // Safari에서 경계선 드래그가 텍스트 선택으로도 시작되지 않도록 한다.
-      event.preventDefault();
-      grabOffset = event.clientX - sidebar.getBoundingClientRect().right;
-      handle.setPointerCapture(event.pointerId);
-      layout.classList.add("resizing-menu");
-    };
-    handle.onpointermove = event => {
-      if (handle.hasPointerCapture(event.pointerId)) resize(event.clientX - grabOffset);
-    };
-    handle.onlostpointercapture = () => {
-      layout.classList.remove("resizing-menu");
-      save();
-    };
-    handle.ondblclick = () => { resize(380); save(); };
-    handle.onkeydown = event => {
-      const step = event.shiftKey ? 40 : 10;
-      const options = { ArrowLeft: sidebar.offsetWidth - step, ArrowRight: sidebar.offsetWidth + step,
-        Home: 340, End: maximum(), Enter: 380 };
-      if (!Object.hasOwn(options, event.key)) return;
-      event.preventDefault();
-      resize(options[event.key]);
-      save();
-    };
-    window.addEventListener("resize", apply);
-    apply();
   }
 
   function setupPanels() {
@@ -386,18 +246,19 @@ const PaperWorkspace = (() => {
 
   function init() {
     setupPanels();
-    setupSidebar();
-    setupNavigator();
+    setupSidebar(byId);
+    setupNavigator({byId, element, action});
     setupLibrary();
     lastText = AppState.sourceText;
     try {
-      const draft = JSON.parse(localStorage.getItem("manuscriptPaperData") || "null");
+      const draft = JSON.parse(knownDraft || "null");
       if (draft && "recentId" in draft) {
         lastSnapshot = JSON.stringify(snapshot());
         const restored = read("recent").find(row => row.id === draft.recentId);
         if (restored && JSON.stringify(restored.data) === lastSnapshot) activeId = restored.id;
       }
     } catch (error) { message(error.message); }
+    storedSnapshot = JSON.stringify(snapshot());
     ready = true;
   }
 

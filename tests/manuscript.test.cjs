@@ -148,3 +148,27 @@ test("단독 부호와 한 칸에 묶인 부호가 같은 높이 기준을 쓴�
     }
   }
 });
+
+test("여러 문자와 기호가 섞여도 줄 경계에서 입력 순서와 내용이 보존된다", () => {
+  for (const sample of ["「『한글』」", "AI3.14kg", "2026-12-20", "12:34", "010-1234-5678",
+      "https://example.org/a", "……?!", "가漢あ👨‍👧", "OpenAI", "ABCdef"]) {
+    for (const n of widths) {
+      for (let pad = 0; pad < n; pad++) {
+        const value = "한".repeat(pad) + sample;
+        const cells = Array.from(parse(value,n)).filter(c => !c.isParagraphStartSpace && !c.isParagraphFiller);
+        assert.equal(cells.map(text).join(""), value);
+      }
+    }
+  }
+});
+
+test("문단 변경과 삭제 후의 배치는 처음부터 계산한 결과와 같다", () => {
+  const first = "앞 문단 123cm\n\n그는 \"봄\"이라고 했다.";
+  for (const n of widths) {
+    for (const s of [first,first+"\n끝",first+"\n수정",first,"앞 문단 123cm",""]) {
+      const cached = parse(s,n);
+      const fresh = runInNewContext(code + "\nManuscriptEngine").parseTextToManuscriptCells(s,n);
+      assert.equal(JSON.stringify(cached), JSON.stringify(fresh));
+    }
+  }
+});

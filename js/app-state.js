@@ -21,7 +21,7 @@ const DEFAULT_APP_STATE = {
   hideCharCount: false,
   hidePageNumbers: false,
   traditionalGrid: false,
-  sourceFontSize: "12pt",
+  sourceFontSize: SETTINGS.defaults.sourceFontSize,
   sourceFontFamily: "serif",
   sourceLineSpacing: "auto",
   sourceColumnCount: "auto",

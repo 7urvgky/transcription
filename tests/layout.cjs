@@ -71,6 +71,20 @@ async function run() {
     const {page, errors} = await openApp(browser,path.resolve(__dirname,".."));
     if (process.env.BASELINE) {
       const original = await openApp(browser,path.resolve(process.env.BASELINE));
+      for (const {page: target} of [original, {page}]) {
+        await target.evaluate(async()=>{for(let i=0;i<3;i++) await new Promise(requestAnimationFrame);});
+      }
+      // 화면 맞춤 배율에서는 안티앨리어싱 차이가 생길 수 있어 요소의 좌표와 서식을 비교한다.
+      const editor = target => target.evaluate(() =>
+        [...document.querySelectorAll("header, aside, aside *, #preview-tools, #preview-tools *, #pages-container .print-page")]
+          .filter(el => el.getClientRects().length)
+          .map(el => {
+            const {x,y,width,height} = el.getBoundingClientRect();
+            const style = getComputedStyle(el);
+            return [el.tagName,el.id,x,y,width,height,style.font,style.color,style.backgroundColor,style.opacity];
+          }));
+      assert.deepEqual(await editor(page), await editor(original.page), "기본 편집 화면 배치와 서식");
+      console.log("기본 편집 화면 배치와 서식 일치");
       const before = await reference(original.page);
       const after = await reference(page);
       const different = [...new Set([...Object.keys(before),...Object.keys(after)])].filter(k=>before[k]!==after[k]);

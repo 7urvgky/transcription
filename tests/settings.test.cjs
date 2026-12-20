@@ -61,3 +61,14 @@ test("A4 좌우 여백으로 원고지와 줄 노트의 폭을 계산한다", ()
     }
   }
 });
+
+test("학생 정보의 글자 수와 확대 범위를 조합해 검사한다", () => {
+  const result = createSettings({
+    workspace: {studentLimit: 2, zoomMin:100, zoomMax:100},
+    defaults: {studentName:"가👨‍👧나",sourceFontSize:"14pt"}
+  });
+  assert.equal(result.defaults.studentName, "가👨‍👧");
+  assert.equal(result.defaults.sourceFontSize,"14pt");
+  assert.equal(result.workspace.zoomMin,30);
+  assert.equal(result.workspace.zoomMax,200);
+});

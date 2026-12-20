@@ -4,7 +4,9 @@
 const root = self.registration.scope;
 const prefix = "transcription:" + root + ":";
 // 오프라인 파일 구성이 바뀌면 이 번호를 올린다.
-const cacheName = prefix + "0.122015";
+const version = "0.122016";
+// 같은 공개 버전에서 캐시 구조를 바꿀 때도 기존 저장소를 건드리지 않는다.
+const cacheName = prefix + version + "-bundle1";
 const url = path => new URL(path, root).href;
 
 self.addEventListener("install", event => {
@@ -17,10 +19,12 @@ self.addEventListener("install", event => {
       return response.text();
     };
     const [html, css] = await Promise.all([load("index.html"), load("fonts.css")]);
+    if (!html.includes("<!-- Version: " + version + " -->")) throw new Error("배포 버전 불일치");
     // 실제 페이지에서 참조한 파일만 저장한다. 원문과 학생 정보는 캐시하지 않는다.
     const assets = new Set(["manifest.webmanifest", "icons/pen-icon-192.png",
       "icons/pen-icon-512.png", "icons/pen-maskable-512.png"]);
     for (const [, path] of html.matchAll(/(?:src|href)="((?:js\/|icons\/|[\w-]+\.css)[^"]*)"/g)) {
+      if (path.startsWith("js/") && !path.endsWith("?v=" + version)) throw new Error(path);
       if (!path.startsWith("fonts.css")) assets.add(path);
     }
     const files = [...assets];
@@ -35,7 +39,7 @@ self.addEventListener("install", event => {
     for (let i = 0; i < fonts.length; i += 3) {
       await cache.addAll(fonts.slice(i, i + 3));
     }
-    await self.skipWaiting();
+    // 기존 탭이 닫힐 때까지 새 버전의 활성화를 기다린다.
   })());
 });
 
@@ -57,18 +61,16 @@ self.addEventListener("fetch", event => {
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
     const key = url(home ? "index.html" : path);
+    // 실행 중인 버전의 파일을 개별 네트워크 응답으로 덮어쓰지 않는다.
     const saved = await cache.match(key);
-    if (saved && path.startsWith("webfonts/")) return saved;
-    try {
-      const response = await fetch(request);
-      if (!response.ok) return saved || response;
-      if (response.status === 200 && !response.redirected) {
-        await cache.put(key, response.clone()).catch(() => {});
-      }
-      return response;
-    } catch (error) {
-      if (saved) return saved;
-      throw error;
+    // 로컬 개발에서는 새로고침 시 수정한 설정과 코드를 바로 확인한다.
+    if (["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname) &&
+        !path.startsWith("webfonts/")) {
+      try {
+        const live = await fetch(request);
+        if (live.ok) return live;
+      } catch { /* 오프라인이면 설치를 마친 버전을 사용한다. */ }
     }
+    return saved || fetch(request);
   })());
 });

@@ -63,38 +63,7 @@ function createLineNoteFooter(spec) {
   footerDiv.style.paddingLeft = `${SETTINGS.layout.pageSidePadding}mm`;
   footerDiv.style.paddingRight = `${SETTINGS.layout.pageSidePadding}mm`;
 
-  let currentFooterLabel = "";
-  let currentFooterClass = "";
-
-  if (spec.currentMode === "guide") {
-    currentFooterLabel =
-      AppState.customFooterGuideText !== null
-        ? AppState.customFooterGuideText
-        : SETTINGS.footer.guide + " - 줄 노트";
-
-    currentFooterClass = "footer-label-guide";
-  } else {
-    currentFooterLabel =
-      AppState.customFooterEmptyText !== null
-        ? AppState.customFooterEmptyText
-        : SETTINGS.footer.empty + " - 줄 노트";
-
-    currentFooterClass = "footer-label-empty";
-  }
-
-  // 실제로 숨긴 쪽도 높이 계산용 꼬리말은 같은 내용으로 만든다.
-  footerDiv.innerHTML = `
-    <span class="tracking-wide text-slate-400">
-      <span class="${currentFooterClass}" contenteditable="true">
-        ${escapeHTML(currentFooterLabel)}
-      </span>
-    </span>
-
-    <span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-full">
-      - ${spec.pageIdx + 1} / ${spec.totalGridPages} -
-    </span>
-  `;
-
+  fillPracticeFooter(footerDiv, spec, "줄 노트");
   return footerDiv;
 }
 

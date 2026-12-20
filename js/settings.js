@@ -26,12 +26,29 @@ const EXAMPLE_SOURCE = `계절이 지나가는 하늘에는
 별 하나에 시와
 별 하나에 어머니, 어머니`;
 
+function studentText(value, limit) {
+  const chars = typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter("ko", {granularity:"grapheme"}).segment(value) : value;
+  let result = "";
+  for (const item of chars) {
+    if (limit-- <= 0) break;
+    result += item.segment ?? item;
+  }
+  return result;
+}
+
 const SETTINGS = createSettings({
   // 1. 일반 설정 ─ 새 작업의 시작값과 문구
   workspace: {
+    saveDelayMs: 500, // 자동 저장 지연 100~2000ms
+    warningLength: 3000, // 긴 원문 안내 500~50000자
+    studentLimit: 10, // 학생 정보 항목별 1~10자
+    importMiB: 5, // 설정 파일 1~20MiB
+    zoomMin: 30, zoomMax: 200, zoomStep: 10, // 배율 하한 10~100, 상한 100~400, 간격 1~50 (%)
     recentLimit: 10, // 1~50개. 줄이면 다음 저장 시 오래된 작업부터 목록에서 제외된다.
   },
   defaults: {
+    sourceFontSize: "12pt", // 8~24pt
     orientation: "portrait", // portrait 세로, landscape 가로
     gridCols: "20", // "10"부터 "24"까지 짝수 또는 "line" (줄 노트)
     schoolName: "건국초등학교", // 학생 정보는 각 10자까지
@@ -146,12 +163,20 @@ function createSettings(input = {}) {
   const color = value => rule(value, c => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c));
   const choice = (value, choices) => rule(value, x => choices.includes(x));
   const opacity = value => number(value, 0, 1);
+  const integer = (value, min, max) => rule(value, n => Number.isInteger(n) && n >= min && n <= max);
+  const sizes = Array.from({length: 17}, (_, i) => (i + 8) + "pt");
   const schema = {
-    workspace: { recentLimit: rule(10, n => Number.isInteger(n) && n >= 1 && n <= 50) },
+    workspace: {
+      recentLimit: integer(10,1,50), saveDelayMs: integer(500,100,2000),
+      warningLength: integer(3000,500,50000), studentLimit: integer(10,1,10),
+      importMiB: integer(5,1,20), zoomMin: integer(30,10,100),
+      zoomMax: integer(200,100,400), zoomStep: integer(10,1,50),
+    },
     defaults: {
+      sourceFontSize: choice("12pt", sizes),
       orientation: choice("portrait", ["portrait", "landscape"]),
       gridCols: choice("20", ["10", "12", "14", "16", "18", "20", "22", "24", "line"]),
-      schoolName: text("건국초등학교", 10), gradeInfo: text("", 10), studentName: text("", 10),
+      schoolName: text("건국초등학교"), gradeInfo: text(""), studentName: text(""),
       emptySchoolPlaceholder: text("", 20), emptyGradePlaceholder: text("_______학년 _______반", 30),
       articleTitle: text("별 헤는 밤"), sourceText: text(EXAMPLE_SOURCE),
     },
@@ -220,9 +245,17 @@ function createSettings(input = {}) {
       }
     }
   }
+  const w = result.workspace;
+  if (w.zoomMin >= w.zoomMax) {
+    console.warn("확대 범위가 비어 기본 범위를 사용합니다.");
+    for (const k of ["zoomMin", "zoomMax"]) w[k] = schema.workspace[k].fallback;
+  }
+  for (const key of ["schoolName", "gradeInfo", "studentName"]) {
+    result.defaults[key] = studentText(result.defaults[key], w.studentLimit);
+  }
   // 메뉴와 저장 파일에서 공통으로 사용하는 지원값 목록
   result.sourcePage.readingOptions = {
-    sourceFontSize: Array.from({length: 17}, (_, i) => (i + 8) + "pt"),
+    sourceFontSize: sizes,
     sourceFontFamily: ["serif", "sans"],
     sourceLineSpacing: ["auto", "140%", "160%", "180%", "200%", "220%", "240%", "260%", "280%", "300%"],
     sourceColumnCount: ["auto", "1", "2", "3"],

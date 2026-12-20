@@ -534,3 +534,19 @@ body {
   font-size: inherit;
   padding-inline: 6px;
 }
+
+/* 긴 편집 문구는 원문을 보존하고 출력 영역의 높이만 제한한다. */
+.title-placeholder, .mini-header-center, .mini-header-left {
+  overflow-wrap: anywhere;
+  max-height: 3lh;
+  overflow: hidden;
+}
+.mini-header-center, .mini-header-left { max-height: 2lh; }
+.print-page-inner .page-caption {
+  min-width: 0;
+  max-width: 80%;
+  max-height: 2lh;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.page-caption [contenteditable]:empty::before { content: "\00a0\00a0\00a0"; }

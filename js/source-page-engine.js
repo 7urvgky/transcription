@@ -26,6 +26,20 @@ function sourceParagraph(segment) {
   return p;
 }
 
+let previousSource = null;
+let previousNote = null;
+
+function resetTextMeasurements() {
+  previousSource = previousNote = null;
+}
+
+function unchangedParagraphs(cache, key, paragraphs) {
+  if (cache?.key !== key) return 0;
+  let i = 0;
+  while (i < paragraphs.length && cache.paragraphs[i] === paragraphs[i]) i++;
+  return i;
+}
+
 // 첫 장과 이후 장은 머리말 높이가 다르므로 실제 지면을 각각 측정한다.
 SourcePageEngine.paginateSourceText = function (paragraphs) {
   const host = document.createElement("div");
@@ -77,9 +91,29 @@ SourcePageEngine.paginateSourceText = function (paragraphs) {
       segments = [];
       pages.push({ fontSize, segments, lineHeight: measured.lineHeight });
     }
-    nextColumn();
+    const key = JSON.stringify([SETTINGS.layout, SETTINGS.sourcePage, AppState.orientation,
+      fontSize, AppState.sourceFontFamily, AppState.sourceLineSpacing, AppState.sourceColumnCount,
+      AppState.articleTitle, AppState.headerLeftText, header, studentInfoHidden(),
+      AppState.hideInputTitle, AppState.customFooterSourceText, AppState.hidePageNumbers]);
+    const first = unchangedParagraphs(previousSource, key, paragraphs);
+    if (first && first === paragraphs.length && first === previousSource.paragraphs.length) {
+      return previousSource.pages;
+    }
+    // 마지막으로 유지할 문단이 끝난 쪽과 단을 복원한다.
+    const ends = first ? previousSource.ends.slice(0, first) : [];
     let offset = 0;
-    for (const paragraph of paragraphs) {
+    if (first) {
+      const end = ends.at(-1);
+      offset = end.offset;
+      for (let i = 0; i < end.page; i++) pages.push(previousSource.pages[i]);
+      nextColumn();
+      column = end.column;
+      for (const part of previousSource.pages[end.page].segments.slice(0, end.count)) {
+        segments.push(part);
+        if (part.column === column) columns[column].appendChild(sourceParagraph(part));
+      }
+    } else nextColumn();
+    for (const paragraph of paragraphs.slice(first)) {
       let text = displayQuotes(paragraph);
       let isContinued = false;
       while (true) {
@@ -92,6 +126,7 @@ SourcePageEngine.paginateSourceText = function (paragraphs) {
         if (fits()) {
           segments.push(segment);
           offset += text.length + 1;
+          ends.push({offset, page: pages.length - 1, column, count: segments.length});
           break;
         }
 
@@ -128,6 +163,7 @@ SourcePageEngine.paginateSourceText = function (paragraphs) {
         nextColumn();
       }
     }
+    previousSource = {key, paragraphs, ends, pages};
     return pages;
   } finally {
     host.remove();
@@ -135,7 +171,11 @@ SourcePageEngine.paginateSourceText = function (paragraphs) {
 };
 
 SourcePageEngine.splitTextForLineNote = function (text, maxNonSpace) {
-  const lines = [];
+  const paragraphs = text.split(/\r\n?|\n/);
+  const key = JSON.stringify([lineNoteMetrics(), maxNonSpace, AppState.traceFontFamily]);
+  const first = unchangedParagraphs(previousNote, key, paragraphs);
+  const ends = first ? previousNote.ends.slice(0, first) : [];
+  const lines = first ? previousNote.lines.slice(0, ends.at(-1)) : [];
   const { widthMm, fontMm } = lineNoteMetrics();
   const probe = document.createElement("div");
   probe.className = "trace-text-node";
@@ -144,9 +184,10 @@ SourcePageEngine.splitTextForLineNote = function (text, maxNonSpace) {
   document.body.appendChild(probe);
   const isPunctuation = c => /[.,!?'"“”‘’()\[\]{}<>~;:：；！？…·―—–]/.test(c);
   try {
-    for (const paragraph of text.split(/\r\n?|\n/)) {
+    for (const paragraph of paragraphs.slice(first)) {
       if (!paragraph) {
         lines.push({ text: "", isFirstLine: false, isLastLineOfPara: true });
+        ends.push(lines.length);
         continue;
       }
       const chars = splitCharacters(displayQuotes(paragraph));
@@ -184,7 +225,9 @@ SourcePageEngine.splitTextForLineNote = function (text, maxNonSpace) {
         });
         start = end;
       }
+      ends.push(lines.length);
     }
+    previousNote = {key, paragraphs, ends, lines};
     return lines;
   } finally {
     probe.remove();

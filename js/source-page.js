@@ -61,7 +61,7 @@ function createSourceFooter(innerDiv, spec) {
       : SETTINGS.footer.source;
 
   pageOneFooter.innerHTML = `
-    <span class="tracking-wide text-slate-400">
+    <span class="page-caption tracking-wide text-slate-400">
       <span
         class="footer-label-source"
         contenteditable="true"
