@@ -35,28 +35,58 @@ function traceFit(text, size, limit, preferred = 1) {
     const right = m.actualBoundingBoxRight ?? m.width / 2;
     if (traceMetrics.size >= 1024) traceMetrics.clear();
     traceMetrics.set(key, { width: left + right, center: (right - left) / 2,
+      height: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
       middle: traceInkMiddle(text, m) });
   }
   const metric = traceMetrics.get(key);
-  // 고리 모양 마침표는 실제 획이 칸에 들어가면 원래 크기를 유지한다.
-  const scale = Math.min(text === "。" ? 1 : preferred, limit / Math.max(1, metric.width * size / 100));
-  return { scale, baseline: metric.middle * size / 100, offset: metric.center * size / 100 * scale };
+  const width = metric.width * size / 100;
+  const scale = Math.min(preferred, limit / Math.max(1, width));
+  return { scale, width, height: metric.height * size / 100,
+    baseline: metric.middle * size / 100, offset: metric.center * size / 100 };
+}
+
+// 부호는 실제 획의 중심을 기준으로 두 축을 같은 비율로 축소한다.
+function traceGlyph(item, fit, x, scale, keepHeight = false) {
+  const sy = keepHeight ? 1 : scale;
+  return `<text x="0" y="${item.y / sy + fit.baseline}" text-anchor="middle"
+    font-size="${item.fontSize}" class="fill-current text-slate-800"
+    transform="translate(${x - fit.offset * scale}, 0) scale(${scale}, ${sy})">${escapeHTML(item.text)}</text>`;
+}
+
+function fitMark(item, width) {
+  const fit = traceFit(item.text, item.fontSize, width);
+  const height = 2 * Math.min(item.y, 100 - item.y) - 6;
+  fit.scale = Math.min(fit.scale, height / Math.max(1, fit.height));
+  return fit;
 }
 
 function appendLayoutTexts(svgHtml, layout) {
+  const [first, ...marks] = layout.chars;
+  if (layout.type.startsWith("squeezed") && !isCellSymbol(first.text)) {
+    const base = traceFit(first.text, first.fontSize, marks.length === 2 ? 53 : 66, first.scaleX);
+    svgHtml += traceGlyph(first, base, first.x, base.scale, true);
+    // 부호 사이와 테두리에 여유를 두고 좁은 부호의 남는 공간을 옆 부호에 배분한다.
+    const left = Math.max(first.x + base.width * base.scale / 2 + 2, marks.length === 2 ? 56 : 69);
+    const gap = 2;
+    const room = 97 - left - gap * (marks.length - 1);
+    const fits = marks.map(item => fitMark(item, room));
+    const widths = fits.map(f => f.width * Math.min(1, f.scale));
+    const total = widths.reduce((a,b) => a+b, 0);
+    const ratio = Math.min(1, room / Math.max(1, total));
+    const extra = (room - total * ratio) / marks.length;
+    let start = left;
+    marks.forEach((item, i) => {
+      const slot = widths[i] * ratio + extra;
+      const scale = fits[i].scale * ratio;
+      svgHtml += traceGlyph(item, fits[i], start + slot / 2, scale);
+      start += slot + gap;
+    });
+    return svgHtml;
+  }
   layout.chars.forEach((item, index) => {
-    const previous = layout.chars[index - 1];
-    const next = layout.chars[index + 1];
-    const limit = Math.min(2 * item.x, 2 * (100 - item.x),
-      previous ? item.x - previous.x : 100, next ? next.x - item.x : 100) - 3;
-    const width = index === 0 && layout.type.startsWith("squeezed")
-      ? (layout.chars.length === 3 ? 53 : 66) : limit;
-    const { scale, offset, baseline } = traceFit(item.text, item.fontSize, width, item.scaleX);
-    // 줄 끝에서 폭이 부족해도 원의 중심과 가로세로 비율을 유지한다.
-    const scaleY = item.text === "。" ? scale : 1;
-    svgHtml += `<text x="0" y="${item.y / scaleY + baseline}" text-anchor="middle"
-      font-size="${item.fontSize}" class="fill-current text-slate-800"
-      transform="translate(${item.x - offset}, 0) scale(${scale}, ${scaleY})">${escapeHTML(item.text)}</text>`;
+    const distance = Math.abs(item.x - layout.chars[1 - index].x);
+    const fit = fitMark(item, Math.min(2 * item.x, 2 * (100 - item.x), distance) - 4);
+    svgHtml += traceGlyph(item, fit, item.x, fit.scale);
   });
   return svgHtml;
 }
@@ -107,8 +137,6 @@ function drawCellContent(cell, cellData, nextState, cellWidthMm) {
     // 단일 문장부호 렌더링
     // ============================================================
     else {
-      const char = escapeHTML(cellData.char);
-
       let x = SINGLE_NORMAL_X;
       const y = getPunctY(cellData.char);
 
@@ -131,17 +159,11 @@ function drawCellContent(cell, cellData, nextState, cellWidthMm) {
         x = SINGLE_CLOSE_QUOTE_X;
       }
 
+      if (cellData.char === "°" || cellData.char === "™") x = 73;
       const size = (cellData.bracket ? 86 : 100) * AppState.charScale;
-      const { scale, offset, baseline } = traceFit(cellData.char, size, 2 * Math.min(x, 100 - x) - 8);
-      svgHtml += `
-    <text x="0" transform="translate(${x - offset}, 0) scale(${scale}, 1)"
-          y="${y + baseline}"
-          text-anchor="middle"
-          font-size="${size}"
-          class="fill-current text-slate-800">
-      ${char}
-    </text>
-  `;
+      const item = {text: cellData.char, fontSize: size, y};
+      const fit = fitMark(item, 2 * Math.min(x, 100 - x) - 8);
+      svgHtml += traceGlyph(item, fit, x, fit.scale);
     }
 
     // ============================================================

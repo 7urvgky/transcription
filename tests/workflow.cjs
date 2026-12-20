@@ -41,6 +41,7 @@ async function run() {
       assert.deepEqual(errors,[]);
     }
     const p = await open();
+    console.log("기호 배치 검사", await p.evaluate(require("./marks.cjs")));
     const evaluate = fn=>p.evaluate(fn);
     await p.click("#btn-landscape");
     await evaluate(()=>document.querySelector("#source-column-divider").click());

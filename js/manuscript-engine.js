@@ -64,8 +64,8 @@ const DOUBLE_PUNCT_2_X = 70;
 
 // 원문은 그대로 두고 부호의 역할을 판정할 때만 전각 표기를 통일한다.
 function markKey(char) {
-  if (char === "。") return ".";
-  if (char === "、") return ",";
+  if (char === "。" || char === "｡") return ".";
+  if (char === "、" || char === "､") return ",";
   if (/^[！-～]$/u.test(char)) return String.fromCharCode(char.charCodeAt(0) - 0xfee0);
   return char;
 }
@@ -85,12 +85,19 @@ function isGridMark(char) {
   return /^[\p{P}\p{S}]$/u.test(char) && !/\p{Emoji_Presentation}/u.test(char);
 }
 
+// 원문자 중 숫자는 유니코드의 기호 범주에 속하지 않는다.
+function isCellSymbol(char) {
+  return isGridMark(char) || /^[\u2460-\u24ff\u2776-\u2793\u3251-\u325f\u32b1-\u32bf]$/u.test(char);
+}
+
 function getPunctY(char) {
   const key = markKey(char);
-  if (/^[「『]$/.test(key)) return 33;
-  if (/^[」』]$/.test(key)) return 67;
+  if (/^[「『]$/.test(key)) return 38;
+  if (/^[」』]$/.test(key)) return 62;
   if (key === "<" || key === ">") return CENTER_Y + 2.5;
   if (isPeriodOrComma(key)) return PERIOD_Y;
+  if (key === "°" || key === "™") return 25;
+  if (key === "*" || key === "^") return 32;
   if (key === "_") return 82;
   if (/^[′″‴`´]$/.test(key)) return QUOTE_Y;
   return /^[“‘”’"']$/.test(key) ? QUOTE_Y : CENTER_Y;
@@ -253,11 +260,9 @@ ManuscriptEngine.parseTextToManuscriptCells = function (text, cols) {
       // 줄 끝은 일반 조합과 별개로 처리한다. 이미 들어 있는 부호도 상한에 포함한다.
       if (col === 0 && mark.closes && !prev.isSpace && !prev.ellipsis) {
         const attached = prev.squeezedPunct || "";
-        const lastKey = markKey(prev.char);
-        const punctuation = (attached && !prev.isSqueezed) || isEndMark(lastKey) ||
-          closingBrackets.has(lastKey) || openingBrackets.has(lastKey) ||
-          prev.quote || /^[~:;]$/.test(lastKey);
-        if ((punctuation ? 1 : 0) + attached.length < 2) {
+        // 칸의 첫 문자도 기호라면 남은 부호 자리는 하나다.
+        const count = Number(isCellSymbol(prev.char)) + Array.from(attached).length;
+        if (count < 2) {
           prev.squeezedPunct = attached + char;
           prev.isSqueezed = true;
           continue;
@@ -442,24 +447,22 @@ ManuscriptEngine.getCellLayout = function (cellData) {
     };
   }
   if (cellType === "squeezed") {
-    // 글자 높이는 유지하되 부호 수에 따라 가로 공간을 나눠 겹침을 막는다.
     const puncts = Array.from(cellData.squeezedPunct);
     const two = puncts.length === 2;
+    const symbol = isCellSymbol(cellData.char);
+    // 한글과 숫자의 위치와 크기는 기존 마지막 칸 기준을 유지한다.
     const chars = [{
       text: cellData.char,
-      x: two ? 29 : SQUEEZED_CHAR_X,
+      x: symbol ? 30 : two ? 29 : SQUEEZED_CHAR_X,
       y: getPunctY(cellData.char),
-      scaleX: (two ? 0.70 : 0.85) * (cellData.isAlphanumeric && cellData.char.length > 1 ? 0.8 : 1),
+      scaleX: symbol ? 1 : (two ? 0.70 : 0.85) * (cellData.isAlphanumeric && cellData.char.length > 1 ? 0.8 : 1),
       fontSize: 100 * AppState.charScale,
     }];
     puncts.forEach((text, index) => {
-      const key = markKey(text);
-      const wide = text !== key || closingBrackets.has(key);
       chars.push({
         text,
-        x: two ? 67 + index * 21 : SQUEEZED_SINGLE_PUNCT_X,
+        x: symbol ? 76 : two ? 67 + index * 21 : SQUEEZED_SINGLE_PUNCT_X,
         y: getPunctY(text),
-        scaleX: two ? (wide ? 0.48 : 0.58) : (wide ? 0.68 : 0.82),
         fontSize: 100 * AppState.charScale,
       });
     });

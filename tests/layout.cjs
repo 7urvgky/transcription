@@ -25,6 +25,10 @@ async function openApp(browser, root) {
 async function reference(page) {
   await page.addStyleTag({content:"#preview-tools,#paper-notice{display:none!important}"});
   await page.evaluate(()=>{AppState.previewZoomMode="manual";AppState.previewZoomValue=100;});
+  // 부호 수정 검토 시에만 마지막 칸에 추가된 부호를 가리고 첫 글자와 지면을 비교한다.
+  if (process.env.COMPARE_BODY === "1") {
+    await page.addStyleTag({content:'.grid-cell-guide[data-char-state*="_S_"] svg text ~ text {visibility:hidden}'});
+  }
   const result = {};
   const presets = await page.evaluate(() => Object.keys(MANUSCRIPT_PRESETS).filter(id => id !== "none"));
   for (const mode of ["portrait", "landscape"]) {
@@ -90,7 +94,7 @@ async function run() {
       const different = [...new Set([...Object.keys(before),...Object.keys(after)])].filter(k=>before[k]!==after[k]);
       assert.deepEqual(different, []);
       assert.deepEqual(original.errors, []);
-      console.log("기본 지면 이미지 일치", Object.keys(before).length);
+      console.log(process.env.COMPARE_BODY === "1" ? "결합 부호 제외 지면 일치" : "기본 지면 이미지 일치", Object.keys(before).length);
       await original.page.close();
       await page.evaluate(()=>{debouncedSave.flush();localStorage.clear();});
       await page.reload();

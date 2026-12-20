@@ -133,7 +133,8 @@ test("단독 부호와 한 칸에 묶인 부호가 같은 높이 기준을 쓴�
     code + "\n({ isGridMark, getPunctY })", { AppState: { charScale: 0.8 } },
   );
   for (const [marks, y] of [
-    ["“”‘’＂＇", 32], ["<>＜＞", 52.5], [":;：；·+-=×÷~!?()[]※★", 50], [".,。、", 74], ["_", 82],
+    ["“”‘’＂＇", 32], ["<>＜＞", 52.5], ["°™", 25], ["*^", 32],
+    ["「『", 38], ["」』", 62], ["｡､", 74], [":;：；·+-=×÷~!?()[]※★", 50], [".,。、", 74], ["_", 82],
   ]) {
     for (const mark of marks) {
       assert.ok(isGridMark(mark), mark);
@@ -170,5 +171,18 @@ test("문단 변경과 삭제 후의 배치는 처음부터 계산한 결과와 
       const fresh = runInNewContext(code + "\nManuscriptEngine").parseTextToManuscriptCells(s,n);
       assert.equal(JSON.stringify(cached), JSON.stringify(fresh));
     }
+  }
+});
+
+test("기호로 끝나는 칸도 부호를 두 개까지만 담고 나머지는 다음 줄로 보낸다", () => {
+  for (const n of widths) {
+    for (const mark of "○●◎□☆※★%·℃@™①㉠") {
+      const cells = parse("가".repeat(n-2)+mark+"?!", n);
+      assert.equal(text(cells[n-1]), mark+"?");
+      assert.equal(text(cells[n]), "!");
+    }
+    const cells = parse("가".repeat(n-1)+"｡､!", n);
+    assert.equal(text(cells[n-1]), "가｡､");
+    assert.equal(text(cells[n]), "!");
   }
 });
