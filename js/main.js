@@ -205,6 +205,25 @@ async function initApp() {
     }
   }
 
+  // 방향을 적용하면 즉시 지면이 생성되므로 저장된 원문을 그리기 전에 서체를 준비한다.
+  if (document.fonts) {
+    // 특정 파일이 없더라도 대체 글꼴로 편집을 계속할 수 있다.
+    const fontResults = await Promise.allSettled([
+      document.fonts.load('400 16px "Noto Sans JP"', "日本"),
+      document.fonts.load('500 16px "Noto Sans JP"', "日本"),
+      document.fonts.load('400 16px "Noto Serif JP"', "()-=+<>~"),
+      document.fonts.load('500 16px "Noto Serif JP"', "日本"),
+      document.fonts.load('400 16px "Noto Sans KR"', "한글"),
+      document.fonts.load('500 16px "Noto Sans KR"', "한글"),
+      document.fonts.load('400 16px "Noto Serif KR"', "한글"),
+      document.fonts.load('500 16px "Noto Serif KR"', "한글"),
+      document.fonts.ready,
+    ]);
+    if (fontResults.some(result => result.status === "rejected")) {
+      showCustomAlert("글꼴 로딩 안내", "일부 글꼴을 불러오지 못했습니다. 인쇄 전에 줄바꿈을 확인해 주세요.");
+    }
+  }
+
   for (const [key, values] of Object.entries(SETTINGS.sourcePage.readingOptions)) {
     const select = document.getElementById(key);
     for (const value of values) {
@@ -273,23 +292,6 @@ async function initApp() {
   setOrientation(AppState.orientation);
 
   if (document.fonts) {
-    // 특정 파일이 없더라도 대체 글꼴로 편집을 계속할 수 있다.
-    const fontResults = await Promise.allSettled([
-      document.fonts.load('400 16px "Noto Sans JP"', "日本"),
-      document.fonts.load('500 16px "Noto Sans JP"', "日本"),
-      document.fonts.load('500 16px "Noto Serif JP"', "日本"),
-      document.fonts.load('400 16px "Noto Sans KR"', "한글"),
-      document.fonts.load('500 16px "Noto Sans KR"', "한글"),
-      document.fonts.load('500 16px "Noto Serif KR"', "한글"),
-      document.fonts.ready,
-    ]);
-    if (fontResults.some(result => result.status === "rejected")) {
-      showCustomAlert("글꼴 로딩 안내", "일부 글꼴을 불러오지 못했습니다. 인쇄 전에 줄바꿈을 확인해 주세요.");
-    }
-  }
-
-  renderPages();
-  if (document.fonts) {
     await document.fonts.ready;
     resetTextMeasurements();
     renderPages();
@@ -298,7 +300,12 @@ async function initApp() {
   // 추가 서체가 뒤늦게 로드되면 새 글자 폭으로 다시 배치한다.
   document.fonts?.addEventListener("loadingdone", () => {
     resetTextMeasurements();
-    if (!document.activeElement?.isContentEditable) debouncedRender();
+    const active = document.activeElement;
+    if (active?.isContentEditable) {
+      active.addEventListener("blur", debouncedRender, {once:true});
+    } else {
+      debouncedRender();
+    }
   });
   cachePageDimensions();
   adjustPreviewScale();

@@ -79,10 +79,19 @@ test("기호 높이는 글꼴별로 분리하고 잘못된 항목만 기본값�
   }});
   assert.equal(symbolOffsetY.serif["("],1.5);
   assert.equal(symbolOffsetY.sans["("],-1);
-  assert.equal(symbolOffsetY.serif["-"],4);
+  assert.equal(symbolOffsetY.serif["-"],0);
   assert.equal(symbolOffsetY.serif["가"],undefined);
   assert.equal(symbolOffsetY.serif["★"],-2);
   assert.equal(symbolOffsetY.sans["★"],undefined);
   assert.equal(symbolOffsetY.sans[">"],0);
-  assert.equal(symbolOffsetY.serif[">"],5);
+  assert.equal(symbolOffsetY.serif[">"],0);
+});
+
+test("명조체와 고딕체의 괄호와 연산 기호는 기본적으로 중앙에 놓인다", () => {
+  const configured = runInNewContext(script("settings.js") + "\nSETTINGS");
+  for (const settings of [configured, defaults]) {
+    for (const family of ["serif", "sans"]) {
+      for (const ch of "()-=+<>~") assert.equal(settings.symbolOffsetY[family][ch], 0);
+    }
+  }
 });

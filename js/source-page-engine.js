@@ -31,6 +31,11 @@ let previousNote = null;
 
 function resetTextMeasurements() {
   previousSource = previousNote = null;
+  traceMetrics.clear();
+  // 글자가 같아도 이전 서체의 SVG 좌표를 재사용하지 않는다.
+  for (const page of document.querySelectorAll("#pages-container > .page-scale-wrapper")) {
+    delete page.dataset.layoutSignature;
+  }
 }
 
 function unchangedParagraphs(cache, key, paragraphs) {

@@ -240,7 +240,12 @@ function renderPendingPages() {
   for (const wrapper of pendingPages.keys()) materializePage(wrapper);
 }
 
+let measuredTraceFamily;
 function renderPages() {
+  if (measuredTraceFamily !== AppState.traceFontFamily) {
+    traceMetrics.clear();
+    measuredTraceFamily = AppState.traceFontFamily;
+  }
   rememberPreviewPosition();
   syncPracticeOptions();
   syncStudentVisibility();

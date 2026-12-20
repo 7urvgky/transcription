@@ -40,6 +40,30 @@ async function run() {
       await page.waitForSelector(".print-page",{timeout:5000});
       assert.deepEqual(errors,[]);
     }
+    // 빈 캐시에서 임시 저장이 첫 지면으로 열릴 때의 좌표를 새 입력과 비교한다.
+    for (const family of ["serif", "sans"]) {
+      const tab = await browser.newPage({serviceWorkers:"block"});
+      tab.on("dialog", d=>d.accept());
+      await tab.addInitScript(font=>{
+        localStorage.manuscriptPaperData = JSON.stringify({
+          sourceText:"가()-=+<>~",traceFontFamily:font,excludeFirstPage:true,patternEmpty:false
+        });
+      }, family);
+      await tab.goto(url);
+      await ready(tab);
+      const positions = () => tab.evaluate(()=>Array.from(
+        document.querySelectorAll(".grid-cell-guide svg text"),
+        el=>[el.textContent,el.getAttribute("y"),el.getAttribute("transform")]));
+      const draft = await positions();
+      assert.equal(draft.length,8);
+      await tab.fill("#source-text","한글");
+      await tab.evaluate(()=>{debouncedRender.flush();resetTextMeasurements();});
+      await tab.fill("#source-text","가()-=+<>~");
+      await tab.evaluate(()=>debouncedRender.flush());
+      assert.deepEqual(await positions(),draft,family+" 복원 후 기호 좌표");
+      await tab.close();
+    }
+    console.log("두 글꼴의 임시 저장과 새 입력 기호 좌표 일치");
     const p = await open();
     console.log("기호 배치 검사", await p.evaluate(require("./marks.cjs")));
     const evaluate = fn=>p.evaluate(fn);
