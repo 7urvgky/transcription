@@ -72,3 +72,17 @@ test("학생 정보의 글자 수와 확대 범위를 조합해 검사한다", (
   assert.equal(result.workspace.zoomMin,30);
   assert.equal(result.workspace.zoomMax,200);
 });
+
+test("기호 높이는 글꼴별로 분리하고 잘못된 항목만 기본값으로 되돌린다", () => {
+  const {symbolOffsetY} = createSettings({symbolOffsetY:{
+    serif: {"(":1.5, "-":99, "가":5, "★":-2}, sans: {"(":-1, ">":0},
+  }});
+  assert.equal(symbolOffsetY.serif["("],1.5);
+  assert.equal(symbolOffsetY.sans["("],-1);
+  assert.equal(symbolOffsetY.serif["-"],4);
+  assert.equal(symbolOffsetY.serif["가"],undefined);
+  assert.equal(symbolOffsetY.serif["★"],-2);
+  assert.equal(symbolOffsetY.sans["★"],undefined);
+  assert.equal(symbolOffsetY.sans[">"],0);
+  assert.equal(symbolOffsetY.serif[">"],5);
+});

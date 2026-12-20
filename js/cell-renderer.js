@@ -28,7 +28,8 @@ function traceFit(text, size, limit, preferred = 1) {
   const family = AppState.traceFontFamily === "sans" ? "Sans" : "Serif";
   const key = family + text;
   if (!traceMetrics.has(key)) {
-    traceProbe.font = `500 100px "Noto ${family} JP", "Noto ${family} KR"`;
+    const weight = isCellSymbol(text) ? 400 : 500;
+    traceProbe.font = `${weight} 100px "Noto ${family} JP", "Noto ${family} KR"`;
     traceProbe.textAlign = "center";
     const m = traceProbe.measureText(text);
     const left = m.actualBoundingBoxLeft ?? m.width / 2;
@@ -53,6 +54,18 @@ function traceGlyph(item, fit, x, scale, keepHeight = false) {
     transform="translate(${x - fit.offset * scale}, 0) scale(${scale}, ${sy})">${escapeHTML(item.text)}</text>`;
 }
 
+function symbolY(text, base) {
+  if (!isCellSymbol(text)) return base;
+  const offsets = SETTINGS.symbolOffsetY[AppState.traceFontFamily];
+  const delta = offsets[text] ?? offsets[markKey(text)] ?? 0;
+  return Math.max(7, Math.min(93, base + delta));
+}
+
+function markItem(item) {
+  const bracket = openingBrackets.has(markKey(item.text)) || closingBrackets.has(markKey(item.text));
+  return {...item, y: symbolY(item.text, item.y), fontSize: bracket ? 86 * AppState.charScale : item.fontSize};
+}
+
 function fitMark(item, width) {
   const fit = traceFit(item.text, item.fontSize, width);
   const height = 2 * Math.min(item.y, 100 - item.y) - 6;
@@ -61,7 +74,8 @@ function fitMark(item, width) {
 }
 
 function appendLayoutTexts(svgHtml, layout) {
-  const [first, ...marks] = layout.chars;
+  const items = layout.chars.map(markItem);
+  const [first, ...marks] = items;
   if (layout.type.startsWith("squeezed") && !isCellSymbol(first.text)) {
     const base = traceFit(first.text, first.fontSize, marks.length === 2 ? 53 : 66, first.scaleX);
     svgHtml += traceGlyph(first, base, first.x, base.scale, true);
@@ -83,8 +97,8 @@ function appendLayoutTexts(svgHtml, layout) {
     });
     return svgHtml;
   }
-  layout.chars.forEach((item, index) => {
-    const distance = Math.abs(item.x - layout.chars[1 - index].x);
+  items.forEach((item, index) => {
+    const distance = Math.abs(item.x - items[1 - index].x);
     const fit = fitMark(item, Math.min(2 * item.x, 2 * (100 - item.x), distance) - 4);
     svgHtml += traceGlyph(item, fit, item.x, fit.scale);
   });
@@ -100,10 +114,11 @@ function drawCellContent(cell, cellData, nextState, cellWidthMm) {
 
   const layout = ManuscriptEngine.getCellLayout(cellData);
   if (cellData.longDash) {
+    const y = symbolY(cellData.char, CENTER_Y);
     cell.innerHTML = `<svg viewBox="0 0 200 100" aria-hidden="true"
       class="absolute pointer-events-none text-slate-800"
       style="width:200%;height:100%;left:0;top:0;z-index:10">
-      <g class="trace-text-node"><path d="M8 50H192" stroke="currentColor"
+      <g class="trace-text-node"><path d="M8 ${y}H192" stroke="currentColor"
         stroke-width="${5 * AppState.charScale}" /></g></svg>`;
     return;
   }
@@ -125,7 +140,7 @@ function drawCellContent(cell, cellData, nextState, cellWidthMm) {
     // ============================================================
 
     if (cellData.ellipsis) {
-      const y = cellData.char === "…" ? CENTER_Y : PERIOD_Y;
+      const y = symbolY(cellData.char[0], cellData.char === "…" ? CENTER_Y : PERIOD_Y);
       for (const x of [24, 50, 76]) {
         svgHtml += `<circle class="fill-current text-slate-800" cx="${x}" cy="${y}" r="${6 * AppState.charScale}"/>`;
       }
@@ -160,8 +175,7 @@ function drawCellContent(cell, cellData, nextState, cellWidthMm) {
       }
 
       if (cellData.char === "°" || cellData.char === "™") x = 73;
-      const size = (cellData.bracket ? 86 : 100) * AppState.charScale;
-      const item = {text: cellData.char, fontSize: size, y};
+      const item = markItem({text: cellData.char, fontSize: 100 * AppState.charScale, y});
       const fit = fitMark(item, 2 * Math.min(x, 100 - x) - 8);
       svgHtml += traceGlyph(item, fit, x, fit.scale);
     }

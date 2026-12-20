@@ -31,12 +31,27 @@ async function inspectMarks() {
           const h = fit.height*d/2;
           check(a>0 && d>0 && (ch==="가" || Math.abs(a-d)<0.001), "비율 "+sample);
           check(left>=right-0.01 && x+fit.width*a/2<=100.01, "좌우 겹침 "+sample);
-          check(y>=h-0.01 && y+h<=100.01 && Math.abs(y-getPunctY(ch))<0.01, "높이 "+sample);
+          check(y>=h-0.01 && y+h<=100.01 && Math.abs(y-symbolY(ch,getPunctY(ch)))<0.01, "높이 "+sample);
           right = x+fit.width*a/2;
         }
         checks++;
       }
-      for (const mark of [...ends,...symbols,..."°™^*「『＜<〈《【〔〖:;+-=×÷〈“‘"]) verify(mark,false);
+      // 서로 다른 보정값을 실제 SVG에 적용하고, 검사 후 사용자 설정을 복원한다.
+      const originalOffsets = SETTINGS.symbolOffsetY;
+      const delta = family === "serif" ? 3 : -2;
+      try {
+        SETTINGS.symbolOffsetY = {serif: {")":3}, sans: {")":-2}};
+        for (const sample of [")", "가)"]) {
+          verify(sample, sample === "가)");
+          const node = host.querySelector("text:last-child");
+          const scale = node.transform.baseVal.consolidate().matrix.d;
+          const size = Number(node.getAttribute("font-size"));
+          const y = (Number(node.getAttribute("y")) - traceFit(")",size,100).baseline)*scale;
+          check(Math.abs(y - 50 - delta)<0.01, family + " 개별 보정");
+          check(Math.abs(size - 86 * AppState.charScale)<0.01, "괄호 크기");
+        }
+      } finally { SETTINGS.symbolOffsetY = originalOffsets; }
+      for (const mark of [...ends,...symbols,..."()（）~＜＞°™^*「『＜<〈《【〔〖:;+-=×÷〈“‘"]) verify(mark,false);
       for (const pair of ["?!","!!","？？","！？","。。","、、","..",",,","。”","‘!","?”"]) verify(pair,false);
       for (const a of ends) {
         verify("가"+a,true);

@@ -65,7 +65,22 @@ const SETTINGS = createSettings({
     empty: "원고지",
   },
 
-  // 2. 디자인 설정 ─ 원고지 선과 가이드
+  // 2. 디자인 설정 ─ 부호 높이, 원고지 선과 가이드
+  // 칸 높이의 %로 입력한다. 양수는 아래, 음수는 위로 이동한다(-15~15, 소수 가능).
+  // 각 글꼴에 "기호": 숫자를 추가할 수 있다. 전각은 별도 값이 없으면 반각 값을 따른다.
+  // < >의 5는 칸 중앙에서 아래로 5%이다. 기존 보정값을 더하지 않는다.
+  symbolOffsetY: {
+    serif: { // 명조체
+      "(": 0, ")": 0, "-": 4, "=": 4, "+": 4, "<": 5, ">": 5, "~": 4,
+      "[": 0, "]": 0, "{": 0, "}": 0, "!": 0, "?": 0, ".": 0, ",": 0,
+      "。": 0, "、": 0, "“": 0, "”": 0, "‘": 0, "’": 0,
+    },
+    sans: { // 고딕체
+      "(": 0, ")": 0, "-": 4, "=": 4, "+": 4, "<": 5, ">": 5, "~": 4,
+      "[": 0, "]": 0, "{": 0, "}": 0, "!": 0, "?": 0, ".": 0, ",": 0,
+      "。": 0, "、": 0, "“": 0, "”": 0, "‘": 0, "’": 0,
+    },
+  },
   stroke: {
     borderMm: 0.5, // 외곽선 0.1~1
     gridLineMm: 0.25, // 칸 경계 0.05~0.8
@@ -244,6 +259,21 @@ function createSettings(input = {}) {
         result[group][key] = fallback;
       }
     }
+  }
+  result.symbolOffsetY = {};
+  for (const family of ["serif", "sans"]) {
+    const offsets = {"(":0, ")":0, "-":4, "=":4, "+":4, "<":5, ">":5, "~":4};
+    const entries = input?.symbolOffsetY?.[family];
+    if (entries && typeof entries === "object" && !Array.isArray(entries)) {
+      for (const [key, value] of Object.entries(entries)) {
+        if (!/^[\p{P}\p{S}\p{No}]$/u.test(key) || !Number.isFinite(value) || Math.abs(value) > 15) {
+          console.warn(`설정 symbolOffsetY.${family}의 ${key} 값을 무시합니다.`);
+          continue;
+        }
+        offsets[key] = value;
+      }
+    }
+    result.symbolOffsetY[family] = offsets;
   }
   const w = result.workspace;
   if (w.zoomMin >= w.zoomMax) {
