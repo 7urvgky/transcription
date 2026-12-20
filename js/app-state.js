@@ -83,6 +83,7 @@ const AppState = {
   hidePageNumbers: DEFAULT_APP_STATE.hidePageNumbers,
   traditionalGrid: DEFAULT_APP_STATE.traditionalGrid,
   sourceColumnDivider: DEFAULT_APP_STATE.sourceColumnDivider,
+  sourceDividerVersion: 1,
   presetId: DEFAULT_APP_STATE.presetId,
   presetMode: DEFAULT_APP_STATE.presetMode,
   presetRestoreState: DEFAULT_APP_STATE.presetRestoreState,

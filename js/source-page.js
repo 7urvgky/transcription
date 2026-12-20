@@ -134,25 +134,27 @@ function createSourceBody(innerDiv, spec) {
     // Safari 인쇄에서는 CSS 다단이 두 번째 열을 지면 밖으로 밀어낼 수 있어,
     // 실제 두 개의 열 DOM을 사용한다.
     pInnerContent.classList.add("source-columns");
-    pInnerContent.classList.toggle(
-      "source-column-divider",
-      AppState.sourceColumnDivider,
-    );
     pInnerContent.style.display = "flex";
     pInnerContent.style.gap = `${SETTINGS.sourcePage.landscapeColumnGap}mm`;
-    pInnerContent.style.setProperty(
-      "--source-column-divider-width",
-      `${SETTINGS.sourcePage.landscapeColumnDividerWidthMm}mm`,
-    );
-    pInnerContent.style.setProperty(
-      "--source-column-divider-dash",
-      `${SETTINGS.sourcePage.landscapeColumnDividerDashMm}mm`,
-    );
-    pInnerContent.style.setProperty(
-      "--source-column-divider-gap",
-      `${SETTINGS.sourcePage.landscapeColumnDividerGapMm}mm`,
-    );
 
+    // 배경 인쇄 옵션과 무관하게 두 단 사이에 벡터 점선 하나만 그린다.
+    if (AppState.sourceColumnDivider) {
+      const config = SETTINGS.sourcePage;
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("class", "source-column-divider");
+      svg.setAttribute("aria-hidden", "true");
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", "50%");
+      line.setAttribute("x2", "50%");
+      line.setAttribute("y2", "100%");
+      line.setAttribute("stroke", "currentColor");
+      line.setAttribute("stroke-width", `${config.landscapeColumnDividerWidthMm}mm`);
+      line.setAttribute("stroke-dasharray",
+        `${config.landscapeColumnDividerDashMm}mm ${config.landscapeColumnDividerGapMm}mm`);
+      svg.appendChild(line);
+      pInnerContent.appendChild(svg);
+    }
 
     for (let columnIndex = 0; columnIndex < 2; columnIndex++) {
       const column = document.createElement("div");

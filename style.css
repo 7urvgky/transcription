@@ -146,35 +146,17 @@ body {
   position: relative;
 }
 
-.p-inner-content {
-  column-rule-color: var(--grid-color) !important;
-  column-rule-style: dashed !important;
-  column-rule-width: 1px !important;
-}
-
-/* CSS 다단 대신 flex 열을 써도 원문 중앙의 점선을 유지한다. */
-.source-column-divider {
+.source-columns {
   position: relative;
 }
 
-.source-column-divider::after {
-  content: "";
+.source-column-divider {
   position: absolute;
   top: 0;
-  bottom: 0;
-  left: 50%;
-  width: var(--source-column-divider-width, 0.25mm);
-  background: repeating-linear-gradient(
-    to bottom,
-    var(--grid-color) 0,
-    var(--grid-color) var(--source-column-divider-dash, 1.5mm),
-    transparent var(--source-column-divider-dash, 1.5mm),
-    transparent
-      calc(
-        var(--source-column-divider-dash, 1.5mm) +
-          var(--source-column-divider-gap, 1.2mm)
-      )
-  );
+  left: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--grid-color);
   pointer-events: none;
 }
 
@@ -354,9 +336,6 @@ body {
     overflow: hidden !important;
   }
 
-  .source-column-divider::after {
-    background-color: transparent !important;
-  }
 }
 
 /* 화면 프리뷰용 실측 A4 박스 쉐도우 및 스타일 */

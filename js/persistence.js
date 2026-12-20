@@ -134,6 +134,8 @@ function loadFromLocalStorage() {
   if (!saved) return;
   try {
     const data = JSON.parse(saved);
+    // 이전 버전에서는 비활성화된 점선 옵션이 false로 자동 저장됐다.
+    if (!data.sourceDividerVersion) delete data.sourceColumnDivider;
     Object.keys(data).forEach((key) => {
       if (key in AppState) {
         AppState[key] = data[key];
