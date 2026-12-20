@@ -30,12 +30,6 @@ const SETTINGS = {
   // 원문 보기 페이지 설정
   // =====================================================
   sourcePage: {
-    portraitFirstPageHeight: 175,
-    portraitOtherPageHeight: 195,
-
-    landscapeFirstPageHeight: 108,
-    landscapeOtherPageHeight: 132,
-
     landscapeColumnGap: 15, // 가로 모드 열 간격 mm
     showLandscapeColumnDivider: false, // 가로 원문 두 단 사이 점선 표시
     landscapeColumnDividerWidthMm: 0.25, // 중앙 점선 두께
@@ -46,7 +40,8 @@ const SETTINGS = {
     sourceHeaderBottom: 5, // 원문 보기 헤더 아래 여백 mm
     sourceTitleTop: 0, // 원문 보기 헤더와 제목 사이 여백 mm
     sourceTitleBottom: 2, // 원문 보기 제목과 본문 사이 여백 mm
-    sourceBodyBottom: 15, // 원문 보기 본문 아래 여백 mm
+    sourceBodyBottom: 5, // 테두리와 꼬리말 사이 간격 mm
+    sourceContentBottom: 2, // 테두리 안쪽 아래 여백 mm
     headerLeftText: "", // 원문 보기 2페이지 이후 왼쪽 상단 머리말
 
     sourceFooterBottom: 0, // 원문 보기 꼬리말의 페이지 하단 여백 mm

@@ -1,16 +1,5 @@
 "use strict";
 
-function calculateSourcePageHash(segments) {
-  let hash = 0;
-  segments.forEach((seg) => {
-    const text = seg.text || "";
-    for (let i = 0; i < text.length; i++) {
-      hash = (hash * 31 + text.charCodeAt(i)) | 0;
-    }
-  });
-  return hash;
-}
-
 function calculatePageHash(pageCells, mode) {
   let hash = 0;
   for (let i = 0; i < pageCells.length; i++) {
@@ -134,117 +123,18 @@ function drawCellContent(cell, cellData, nextState, colsNum) {
 
 // 5. 원문 읽기 전용 렌더러
 function renderSourcePageContent(wrapper, spec) {
-  let nextState =
-    spec.pageData.fontSize +
-    "_" +
-    calculateSourcePageHash(spec.pageData.segments);
-  if (wrapper.dataset.stateKey !== nextState) {
-    const pInnerContent = wrapper.querySelector(".p-inner-content");
-    const existingColumns = pInnerContent.querySelectorAll(".source-column");
-    if (existingColumns.length > 0) {
-      existingColumns.forEach((column) => column.replaceChildren());
-    } else {
-      pInnerContent.innerHTML = "";
-    }
-    const htmlParagraphs = [];
-    let currentParaText = "";
-    let isContinuedPara = false;
-    let currentParaId = null;
-
-    spec.pageData.segments.forEach((seg) => {
-      if (seg.isBlankLine) {
-        if (currentParaText !== "") {
-          htmlParagraphs.push({
-            text: currentParaText,
-            isContinued: isContinuedPara,
-            pIdx: currentParaId,
-          });
-          currentParaText = "";
-          currentParaId = null;
-        }
-        htmlParagraphs.push({ isBlank: true });
-      } else {
-        if (currentParaText === "") {
-          isContinuedPara = seg.isContinued;
-          currentParaText = seg.text;
-          currentParaId = seg.pIdx;
-        } else if (currentParaId !== seg.pIdx) {
-          htmlParagraphs.push({
-            text: currentParaText,
-            isContinued: isContinuedPara,
-            pIdx: currentParaId,
-          });
-          isContinuedPara = seg.isContinued;
-          currentParaText = seg.text;
-          currentParaId = seg.pIdx;
-        } else {
-          currentParaText += " " + seg.text;
-        }
-      }
-    });
-    if (currentParaText !== "") {
-      htmlParagraphs.push({
-        text: currentParaText,
-        isContinued: isContinuedPara,
-        pIdx: currentParaId,
-      });
-    }
-
-    const columns =
-      AppState.orientation === "landscape"
-        ? Array.from(pInnerContent.querySelectorAll(".source-column"))
-        : [pInnerContent];
-    const fontSizeNum = parseInt(spec.pageData.fontSize, 10);
-    const maxLinesPerColumn = Math.max(
-      1,
-      Math.floor(ManuscriptEngine.getMaxLines(fontSizeNum, spec.sIdx) / 2),
-    );
-    let activeColumn = 0;
-    let usedLines = 0;
-
-    htmlParagraphs.forEach((p) => {
-      const estimatedLines = p.isBlank
-        ? 1
-        : ManuscriptEngine.estimateLinesForSegments(
-            [
-              {
-                text: p.text,
-                isContinued: p.isContinued,
-                pIdx: p.pIdx,
-              },
-            ],
-            fontSizeNum,
-          );
-
-      if (
-        columns.length > 1 &&
-        activeColumn === 0 &&
-        usedLines > 0 &&
-        usedLines + estimatedLines > maxLinesPerColumn
-      ) {
-        activeColumn = 1;
-        usedLines = 0;
-      }
-
-      if (p.isBlank) {
-        const emptySpacer = document.createElement("p");
-        emptySpacer.className = "mb-0 text-justify";
-        emptySpacer.innerHTML = "&nbsp;";
-        columns[activeColumn].appendChild(emptySpacer);
-      } else {
-        const paraEl = document.createElement("p");
-        paraEl.className = "mb-0 text-justify";
-        paraEl.style.textIndent = p.isContinued ? "0" : "1.5em";
-        paraEl.style.wordBreak = "keep-all";
-        paraEl.style.textJustify = "inter-character";
-        paraEl.textContent = p.text;
-        columns[activeColumn].appendChild(paraEl);
-      }
-
-      usedLines += estimatedLines;
-    });
-    wrapper.dataset.stateKey = nextState;
+  const { fontSize, segments, lineHeight } = spec.pageData;
+  const key = JSON.stringify([fontSize, segments, lineHeight]);
+  if (wrapper.dataset.stateKey === key) return;
+  const content = wrapper.querySelector(".p-inner-content");
+  content.style.fontSize = fontSize;
+  content.style.lineHeight = lineHeight + "px";
+  const columns = sourceColumns(content);
+  columns.forEach(column => column.replaceChildren());
+  for (const segment of segments) {
+    columns[segment.column].appendChild(sourceParagraph(segment));
   }
+  wrapper.dataset.stateKey = key;
 }
 
 // 6. 비할당형 롤링 해시 기반 원고지 렌더러

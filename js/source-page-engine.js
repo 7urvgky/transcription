@@ -4,115 +4,123 @@
 
 const SourcePageEngine = {};
 
-SourcePageEngine.canFitSinglePage = function (paragraphs, fontSizePt) {
-  const segments = [];
-  paragraphs.forEach((p, pIdx) => {
-    if (p.trim() === "") {
-      segments.push({ isBlankLine: true, pIdx: pIdx });
-    } else {
-      segments.push({ text: p.trim(), isContinued: false, pIdx: pIdx });
-    }
-  });
-  const lines = ManuscriptEngine.estimateLinesForSegments(segments, fontSizePt);
-  const maxLines = ManuscriptEngine.getMaxLines(fontSizePt, 0);
-  return lines <= maxLines;
-};
+function sourceColumns(content) {
+  const columns = Array.from(content.querySelectorAll(".source-column"));
+  return columns.length ? columns : [content];
+}
 
+function sourceParagraph(segment) {
+  const p = document.createElement("p");
+  p.style.margin = "0";
+  p.style.textIndent = segment.isContinued || !segment.text ? "0" : "1.5em";
+  p.style.overflowWrap = "anywhere";
+  p.textContent = segment.text || "\u00a0";
+  return p;
+}
+
+// 첫 장과 이후 장은 머리말 높이가 다르므로 실제 지면을 각각 측정한다.
 SourcePageEngine.paginateSourceText = function (paragraphs) {
-  let globalFontSize = "12pt";
+  const host = document.createElement("div");
+  host.style.cssText = "position:fixed;left:-200vw;top:0;visibility:hidden;pointer-events:none";
+  host.setAttribute("aria-hidden", "true");
+  document.body.appendChild(host);
+  const landscape = AppState.orientation === "landscape";
+  const pageClass = "a4-page print-page " + AppState.orientation + "-page";
+  const header = buildHeaderHTML(getBlankPlaceholders());
+  const templates = [];
 
-  if (SourcePageEngine.canFitSinglePage(paragraphs, 12)) {
-    globalFontSize = "12pt";
-  } else if (SourcePageEngine.canFitSinglePage(paragraphs, 11)) {
-    globalFontSize = "11pt";
-  } else if (SourcePageEngine.canFitSinglePage(paragraphs, 10)) {
-    globalFontSize = "10pt";
-  } else {
-    globalFontSize = "12pt";
+  function measurePage(index, fontSize) {
+    const sIdx = Math.min(index, 1);
+    if (!templates[sIdx]) {
+      const spec = { type: "source", sIdx, totalSourcePages: sIdx + 1,
+        pageData: { fontSize } };
+      const wrapper = buildSkeletonPage(spec, pageClass, header);
+      wrapper.firstElementChild.style.width = landscape ? "297mm" : "210mm";
+      wrapper.firstElementChild.style.height = landscape ? "210mm" : "297mm";
+      host.appendChild(wrapper);
+      templates[sIdx] = wrapper.querySelector(".p-inner-content");
+    }
+    const content = templates[sIdx];
+    content.style.fontSize = fontSize;
+    const columns = sourceColumns(content);
+    columns.forEach(column => column.replaceChildren());
+    // 양쪽 단에 같은 행간을 적용하고 소수 픽셀 반올림으로 인한 넘침을 막는다.
+    const height = content.getBoundingClientRect().height;
+    const nominal = parseFloat(getComputedStyle(content).fontSize) * 2.2;
+    const rows = Math.max(1, Math.round(height / nominal));
+    const lineHeight = Math.floor(height / rows * 64) / 64;
+    content.style.lineHeight = lineHeight + "px";
+    return { columns, lineHeight };
+
   }
 
-  const fontSizeNum = parseInt(globalFontSize);
-
-  const stream = [];
-  paragraphs.forEach((p, pIdx) => {
-    const trimmed = p.trim();
-    if (trimmed === "") {
-      stream.push({ type: "blank", pIdx: pIdx });
-    } else {
-      const sentences = trimmed.split(/(?<=[.?!])\s+/);
-      sentences.forEach((s, idx) => {
-        if (s.trim() !== "") {
-          stream.push({
-            type: "sentence",
-            text: s.trim(),
-            isParaStart: idx === 0,
-            pIdx: pIdx,
-          });
-        }
-      });
+  function layout(fontSize, singlePage) {
+    const pages = [];
+    let columns, column, segments;
+    function nextColumn() {
+      if (columns && ++column < columns.length) return true;
+      if (singlePage && pages.length) return false;
+      const measured = measurePage(pages.length, fontSize);
+      columns = measured.columns;
+      column = 0;
+      segments = [];
+      pages.push({ fontSize, segments, lineHeight: measured.lineHeight });
+      return true;
     }
-  });
-
-  const pages = [];
-  let currentPageIdx = 0;
-  let currentPageSegments = [];
-
-  for (let i = 0; i < stream.length; i++) {
-    const item = stream[i];
-    let candidateSegments = [...currentPageSegments];
-    let nextSegment;
-
-    if (item.type === "blank") {
-      nextSegment = { isBlankLine: true, pIdx: item.pIdx };
-    } else {
-      const isContinued = !item.isParaStart;
-      nextSegment = {
-        text: item.text,
-        isContinued: isContinued,
-        pIdx: item.pIdx,
-      };
-    }
-
-    candidateSegments.push(nextSegment);
-
-    const maxLines = ManuscriptEngine.getMaxLines(fontSizeNum, currentPageIdx);
-    const estimated = ManuscriptEngine.estimateLinesForSegments(
-      candidateSegments,
-      fontSizeNum,
-    );
-
-    if (estimated <= maxLines) {
-      currentPageSegments.push(nextSegment);
-    } else {
-      if (currentPageSegments.length > 0) {
-        pages.push({
-          segments: [...currentPageSegments],
-          fontSize: globalFontSize,
-        });
-        currentPageSegments = [];
-        currentPageIdx++;
-
-        if (item.type === "sentence") {
-          const isContinuedOnNewPage = !item.isParaStart;
-          currentPageSegments.push({
-            text: item.text,
-            isContinued: isContinuedOnNewPage,
-            pIdx: item.pIdx,
-          });
-        } else {
-          currentPageSegments.push({ isBlankLine: true, pIdx: item.pIdx });
+    nextColumn();
+    for (const paragraph of paragraphs) {
+      let text = paragraph.trim();
+      let isContinued = false;
+      while (true) {
+        const target = columns[column];
+        const segment = { text, isContinued, column };
+        const p = sourceParagraph(segment);
+        target.appendChild(p);
+        const bottom = target.getBoundingClientRect().bottom + 0.01;
+        const fits = () => p.getBoundingClientRect().bottom <= bottom;
+        if (fits()) {
+          segments.push(segment);
+          break;
         }
-      } else {
-        currentPageSegments.push(nextSegment);
+
+        // 단을 넘는 문단은 들어가는 가장 긴 앞부분을 찾는다.
+        const chars = Array.from(text);
+        let low = 0, high = chars.length;
+        while (low + 1 < high) {
+          const mid = Math.floor((low + high) / 2);
+          p.textContent = chars.slice(0, mid).join("");
+          if (fits()) low = mid;
+          else high = mid;
+        }
+        if (low) {
+          const prefix = chars.slice(0, low).join("");
+          const space = prefix.lastIndexOf(" ");
+          let end = prefix.length;
+          if (space > 0 && chars[low] !== " ") {
+            // 어절 전체를 넘겨도 마지막 줄이 비지 않는 경우만 어절을 유지한다.
+            p.textContent = prefix;
+            const fullHeight = p.offsetHeight;
+            p.textContent = prefix.slice(0, space + 1);
+            if (p.offsetHeight === fullHeight) end = space + 1;
+          }
+          segments.push({ ...segment, text: text.slice(0, end) });
+          text = text.slice(end);
+          isContinued = true;
+        } else if (!p.previousElementSibling && pages.length > 1 && !singlePage) {
+          throw new Error("원문 한 줄을 표시할 공간이 부족합니다.");
+        }
+        if (!nextColumn()) return null;
       }
     }
+    return pages;
   }
 
-  if (currentPageSegments.length > 0) {
-    pages.push({ segments: currentPageSegments, fontSize: globalFontSize });
+  try {
+    return layout("12pt", true) || layout("11pt", true) ||
+      layout("10pt", true) || layout("12pt", false);
+  } finally {
+    host.remove();
   }
-
-  return pages;
 };
 
 SourcePageEngine.splitTextForLineNote = function (text, maxNonSpace) {

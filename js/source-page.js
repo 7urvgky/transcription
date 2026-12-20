@@ -48,25 +48,8 @@ function createSourceFooter(innerDiv, spec) {
     return;
   }
 
-  /*
-   * 페이지 바닥을 기준으로 footer 위치를 조절하기 위한 spacer.
-   *
-   * innerDiv의 남은 공간을 모두 차지하고,
-   * footer를 페이지 아래쪽으로 밀어낸다.
-   */
-  const footerSpacer = document.createElement("div");
-
-  footerSpacer.className = "flex-1 min-h-0";
-
-  innerDiv.appendChild(footerSpacer);
-
   const pageOneFooter = document.createElement("div");
-
-  /*
-   * footer는 정상적인 Flex 흐름에 포함된다.
-   * spacer가 남은 공간을 모두 차지하므로
-   * footer는 페이지 하단에 배치된다.
-   */
+  pageOneFooter.style.flexShrink = "0";
   pageOneFooter.className =
     "w-full flex justify-between items-center text-xs text-slate-400 font-bold shrink-0";
 
@@ -104,24 +87,17 @@ function createSourceFooter(innerDiv, spec) {
 }
 
 function createSourceBody(innerDiv, spec) {
+  // 미리보기 폭이 좁아도 조판 폭은 A4로 유지하고 확대율만 적용한다.
+  innerDiv.parentElement.style.flexShrink = "0";
   const pageOneBody = document.createElement("div");
   pageOneBody.className = "w-full flex flex-col justify-start items-center";
 
-  pageOneBody.style.marginBottom = `${SETTINGS.sourcePage.sourceBodyBottom}mm`;
-
-  if (AppState.orientation === "portrait") {
-    pageOneBody.style.maxHeight =
-      spec.sIdx === 0
-        ? `${SETTINGS.sourcePage.portraitFirstPageHeight}mm`
-        : `${SETTINGS.sourcePage.portraitOtherPageHeight}mm`;
-  } else {
-    pageOneBody.style.maxHeight =
-      spec.sIdx === 0
-        ? `${SETTINGS.sourcePage.landscapeFirstPageHeight}mm`
-        : `${SETTINGS.sourcePage.landscapeOtherPageHeight}mm`;
-  }
-
+  // 머리말과 꼬리말을 제외한 실제 남은 높이를 모두 사용한다.
+  pageOneBody.style.flex = "1 1 0%";
   pageOneBody.style.minHeight = "0";
+  if (!AppState.hidePageNumbers) {
+    pageOneBody.style.marginBottom = `${SETTINGS.sourcePage.sourceBodyBottom}mm`;
+  }
 
   const frameDiv = document.createElement("div");
   let borderClasses =
@@ -143,23 +119,16 @@ function createSourceBody(innerDiv, spec) {
   pInnerContent.style.textJustify = "inter-character";
   pInnerContent.style.wordBreak = "keep-all";
   pInnerContent.style.fontSize = spec.pageData.fontSize;
-  pInnerContent.style.height = "auto";
 
-  const fontSizeNum = parseInt(spec.pageData.fontSize);
-  const maxLinesOnThisPage =
-    AppState.orientation === "portrait"
-      ? spec.sIdx === 0
-        ? ManuscriptEngine.getMaxLines(fontSizeNum, 0)
-        : ManuscriptEngine.getMaxLines(fontSizeNum, 1)
-      : spec.sIdx === 0
-        ? ManuscriptEngine.getMaxLines(fontSizeNum, 0) / 2
-        : ManuscriptEngine.getMaxLines(fontSizeNum, 1) / 2;
 
-  const lineHeightMm = fontSizeNum * 2.2 * 0.352778;
-  const maxContentHeightMm = maxLinesOnThisPage * lineHeightMm;
-
-  pInnerContent.style.maxHeight = `${maxContentHeightMm}mm`;
-  pInnerContent.style.overflow = "hidden";
+  // 측정할 때와 출력할 때 같은 여백과 행간을 사용한다.
+  Object.assign(frameDiv.style, {
+    height: "100%", minHeight: "0", padding: `1.5rem 1.5rem ${SETTINGS.sourcePage.sourceContentBottom}mm`,
+    boxSizing: "border-box", width: "100%",
+  });
+  Object.assign(pInnerContent.style, {
+    height: "100%", minHeight: "0", lineHeight: "2.2", fontWeight: "500",
+  });
 
   if (AppState.orientation === "landscape") {
     // Safari 인쇄에서는 CSS 다단이 두 번째 열을 지면 밖으로 밀어낼 수 있어,
@@ -183,8 +152,7 @@ function createSourceBody(innerDiv, spec) {
       "--source-column-divider-gap",
       `${SETTINGS.sourcePage.landscapeColumnDividerGapMm}mm`,
     );
-    pInnerContent.style.height = `${maxContentHeightMm}mm`;
-    pInnerContent.style.overflow = "hidden";
+
 
     for (let columnIndex = 0; columnIndex < 2; columnIndex++) {
       const column = document.createElement("div");
@@ -193,8 +161,6 @@ function createSourceBody(innerDiv, spec) {
       column.style.minWidth = "0";
       pInnerContent.appendChild(column);
     }
-  } else {
-    pInnerContent.style.height = "auto";
   }
 
   frameDiv.appendChild(pInnerContent);
