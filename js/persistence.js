@@ -50,6 +50,9 @@ function isDefaultState() {
     AppState.hideInputTitle === DEFAULT_APP_STATE.hideInputTitle &&
     AppState.gridCols === DEFAULT_APP_STATE.gridCols &&
     AppState.hideStudentInfo === DEFAULT_APP_STATE.hideStudentInfo &&
+    AppState.hideSchoolName === DEFAULT_APP_STATE.hideSchoolName &&
+    AppState.hideGradeInfo === DEFAULT_APP_STATE.hideGradeInfo &&
+    AppState.hideStudentName === DEFAULT_APP_STATE.hideStudentName &&
     AppState.schoolName === DEFAULT_APP_STATE.schoolName &&
     AppState.gradeInfo === DEFAULT_APP_STATE.gradeInfo &&
     AppState.studentName === DEFAULT_APP_STATE.studentName &&

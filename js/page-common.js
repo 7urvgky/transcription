@@ -4,6 +4,19 @@
 // Common Page Helpers
 // =====================================================
 
+function studentInfoHidden() {
+  return AppState.hideStudentInfo ||
+    (AppState.hideSchoolName && AppState.hideGradeInfo && AppState.hideStudentName);
+}
+
+function titleAndStudentHidden() {
+  return AppState.hideInputTitle && studentInfoHidden();
+}
+
+function useCenteredManuscript() {
+  return AppState.hideManuscriptHeader || titleAndStudentHidden();
+}
+
 // Page Builder Helpers
 function createPageShell(pageClass, spec) {
   const wrapper = document.createElement("div");
@@ -26,6 +39,12 @@ function createPageShell(pageClass, spec) {
    ${SETTINGS.layout.pageSidePadding}mm`;
 
   innerDiv.className = "print-page-inner flex flex-col min-h-0";
+
+  // 헤더가 없는 원고지와 줄 노트는 꼬리말 표시 여부와 무관하게 종이 중앙에 둔다.
+  if (useCenteredManuscript() && spec.type !== "source" && !isPresetMode()) {
+    innerDiv.style.paddingBlock = "0";
+    innerDiv.style.justifyContent = "center";
+  }
 
   pageDiv.appendChild(innerDiv);
 
@@ -85,17 +104,44 @@ function createTitleLine() {
   return titleLine;
 }
 
-function createGridHeader(headerHTML) {
-  const header = document.createElement("div");
+// 원문 첫 쪽, 원고지, 줄 노트가 같은 머리말 배치 규칙을 사용한다.
+function createPageHeading(kind, headerHTML, titleText) {
+  const heading = document.createElement("div");
+  heading.className = "w-full shrink-0 flex flex-col";
+  const source = kind === "source";
+  const paper = SETTINGS.manuscript;
+  const reading = SETTINGS.sourcePage;
+  const gap = source ? reading.sourceHeaderBottom + reading.sourceTitleTop
+    : paper.gridHeaderBottom + (kind === "line" ? SETTINGS.linenote.notetitletopmargin : paper.titleTopGap);
+  const title = document.createElement("div");
+  title.className = "text-left";
+  const font = source ? "text-2xl pb-1" : "text-xl";
+  title.innerHTML = `<h2 class="title-placeholder font-serif-fixed ${font} font-bold tracking-wide text-slate-800 leading-tight max-w-[95%] break-keep whitespace-normal"
+    contenteditable="true" style="word-break: keep-all;">${escapeHTML(titleText)}</h2>`;
 
-  header.className =
-    "pb-1 text-sm font-semibold custom-grid-text w-full shrink-0";
-
-  header.style.marginBottom = `${SETTINGS.manuscript.gridHeaderBottom}mm`;
-
-  header.innerHTML = headerHTML;
-
-  return header;
+  if (studentInfoHidden()) {
+    // 제목만 있을 때는 빈 학생 정보 줄을 만들지 않는다.
+    title.style.marginBlock = "2mm";
+    heading.append(title);
+  } else {
+    const student = document.createElement("div");
+    student.className = "pb-1 text-sm font-semibold custom-grid-text w-full shrink-0";
+    student.innerHTML = headerHTML;
+    if (AppState.hideInputTitle) {
+      // 제목 높이는 보존하되 빈 공간을 학생 정보 위로 옮긴다.
+      title.style.visibility = "hidden";
+      const below = kind === "line" ? 0 : Math.min(gap, 3);
+      heading.style.paddingTop = (gap - below) + "mm";
+      student.style.marginBottom = below + "mm";
+      heading.append(title, student);
+    } else {
+      title.style.marginTop = gap + "mm";
+      heading.append(student, title);
+    }
+  }
+  if (kind === "grid") heading.append(createTitleLine());
+  heading.style.marginBottom = (source ? reading.sourceTitleBottom : paper.gridLineGap) + "mm";
+  return heading;
 }
 
 function createHorizontalLine(marginTopMm = 0, marginBottomMm = 0) {
@@ -189,6 +235,8 @@ function updateHeaderAndTitle() {
 
   document.querySelectorAll(".title-placeholder, .mini-header-center").forEach((el) => {
     el.textContent = AppState.articleTitle || "";
+    // 여러 줄 제목도 표시할 때와 같은 높이를 유지한다.
+    el.style.visibility = AppState.hideInputTitle ? "hidden" : "";
   });
 }
 

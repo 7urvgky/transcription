@@ -334,7 +334,7 @@ ManuscriptEngine.parseTextToManuscriptCells = function (text, cols) {
  * 변경했을 때 원고지 행 수도 자동으로 변경된다.
  * ============================================================
  */
-ManuscriptEngine.calculateGridAvailableHeightMm = function () {
+ManuscriptEngine.calculateGridAvailableHeightMm = function (lineNote = false) {
   /*
    * ----------------------------------------------------------
    * 1. 현재 페이지의 실제 A4 높이
@@ -389,7 +389,7 @@ ManuscriptEngine.calculateGridAvailableHeightMm = function () {
 
   const headerHTML = buildHeaderHTML(placeholders);
 
-  const titleText = AppState.hideInputTitle ? "" : AppState.articleTitle;
+  const titleText = AppState.articleTitle;
 
   /*
    * 임시 A4 페이지
@@ -456,7 +456,9 @@ ManuscriptEngine.calculateGridAvailableHeightMm = function () {
    * 실제 buildGridPage()에서 사용하는 함수와 동일하다.
    * ----------------------------------------------------------
    */
-  const headerElements = createGridPageHeader(headerHTML, titleText);
+  const headerElements = lineNote
+    ? [createPageHeading("line", headerHTML, titleText)]
+    : createGridPageHeader(headerHTML, titleText);
 
   headerElements.forEach((el) => {
     measureInner.appendChild(el);
@@ -469,9 +471,10 @@ ManuscriptEngine.calculateGridAvailableHeightMm = function () {
    * buildGridPage()에서 원고지 바로 아래에 들어가는 실선과 동일하다.
    * ----------------------------------------------------------
    */
-  const measureBottomLine = createHorizontalLine(
-    SETTINGS.manuscript.gridLineGap,
-  );
+  const measureBottomLine = lineNote
+    ? document.createElement("div")
+    : createHorizontalLine(SETTINGS.manuscript.gridLineGap);
+  if (lineNote) measureBottomLine.style.marginTop = SETTINGS.linenote.notetopmargin + "mm";
 
   measureInner.appendChild(measureBottomLine);
 
@@ -519,20 +522,19 @@ ManuscriptEngine.calculateGridAvailableHeightMm = function () {
    * 따라서 꼬리말 높이 + footerBottomMm을
    * 원고지 사용 영역에서 예약한다.
    *
-   * 반대로 '꼬리말, 페이지 번호 표시 안 함'이면
-   * 이 값을 0으로 만든다.
+   * 꼬리말을 숨겨도 같은 높이를 예약해 원고지 줄 수를 유지한다.
    * ----------------------------------------------------------
    */
   let footerReservedHeightMm = 0;
 
-  if (!AppState.hidePageNumbers && typeof createGridFooter === "function") {
+  if (typeof createGridFooter === "function") {
     const dummySpec = {
       pageIdx: 0,
       totalGridPages: 1,
       currentMode: "empty",
     };
 
-    const measureFooter = createGridFooter(dummySpec);
+    const measureFooter = lineNote ? createLineNoteFooter(dummySpec) : createGridFooter(dummySpec);
 
     measureInner.appendChild(measureFooter);
 
@@ -573,11 +575,12 @@ ManuscriptEngine.calculateGridAvailableHeightMm = function () {
 
 ManuscriptEngine.calculateOptimalRows = function (cols) {
   if (cols === "line") {
-    if (AppState.orientation === "portrait") {
-      return AppState.hideManuscriptHeader ? 24 : 21;
-    } else {
-      return AppState.hideManuscriptHeader ? 16 : 13;
-    }
+    const portrait = AppState.orientation === "portrait";
+    if (useCenteredManuscript()) return portrait ? 24 : 16;
+    // 제목만 표시할 때 생기는 공간은 연습 줄로 쓰고, 긴 제목은 실제 높이만큼 확보한다.
+    const limit = (portrait ? 21 : 13) + (studentInfoHidden() ? 2 : 0);
+    const available = ManuscriptEngine.calculateGridAvailableHeightMm(true);
+    return Math.max(1, Math.min(limit, Math.floor(available / 10)));
   }
 
   const colsNum = parseInt(cols, 10);

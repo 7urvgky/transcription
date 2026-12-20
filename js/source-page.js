@@ -6,49 +6,41 @@
 // =====================================================
 
 function createSourceHeader(innerDiv, spec, headerHTML, titleText) {
+  if (titleAndStudentHidden()) {
+    innerDiv.style.paddingTop = innerDiv.style.paddingBottom;
+    if (spec.sIdx === 0) return;
+  }
   if (spec.sIdx === 0) {
-    const pageOneHeader = document.createElement("div");
-    pageOneHeader.className =
-      "pb-1 text-sm font-semibold custom-grid-text w-full shrink-0";
-
-    pageOneHeader.style.marginBottom = `${SETTINGS.sourcePage.sourceHeaderBottom}mm`;
-    pageOneHeader.innerHTML = headerHTML;
-    innerDiv.appendChild(pageOneHeader);
-
-    const pageOneTitle = document.createElement("div");
-    pageOneTitle.className = "w-full text-left shrink-0";
-
-    pageOneTitle.style.marginTop = `${SETTINGS.sourcePage.sourceTitleTop}mm`;
-
-    pageOneTitle.style.marginBottom = `${SETTINGS.sourcePage.sourceTitleBottom}mm`;
-    if (!AppState.hideInputTitle) {
-      pageOneTitle.innerHTML = `
-    <h2 class="title-placeholder font-serif-fixed text-2xl font-bold tracking-wide text-slate-800 pb-1 leading-tight max-w-[95%] break-keep whitespace-normal" contenteditable="true" style="word-break: keep-all;">
-      ${escapeHTML(titleText)}
-    </h2>
-  `;
-
-      innerDiv.appendChild(pageOneTitle);
-    }
+    innerDiv.appendChild(createPageHeading("source", headerHTML, titleText));
   } else {
     const pageOneHeader = document.createElement("div");
     pageOneHeader.className =
       "pb-2 border-b border-dashed custom-grid-border grid grid-cols-3 items-center text-xs custom-grid-text opacity-80 font-serif-fixed shrink-0 w-full mb-4";
+    if (AppState.hideInputTitle && !AppState.headerLeftText.trim()) {
+      pageOneHeader.style.borderBottomColor = "transparent";
+    }
     pageOneHeader.innerHTML = `
               <span class="mini-header-left text-left tracking-wider opacity-90 text-[11px] font-medium" contenteditable="true">${escapeHTML(AppState.headerLeftText)}</span>
               <span class="mini-header-center text-center font-bold tracking-widest text-slate-800 text-[13px] px-2 break-keep whitespace-normal leading-tight" contenteditable="true" style="word-break: keep-all;">${escapeHTML(titleText)}</span>
               <span class="text-right"></span>
             `;
-    innerDiv.appendChild(pageOneHeader);
+    if (titleAndStudentHidden()) {
+      // 둘째 쪽부터 별도로 입력한 머리말은 위쪽 여백에 유지한다.
+      const left = pageOneHeader.querySelector(".mini-header-left");
+      left.style.position = "absolute";
+      left.style.top = SETTINGS.layout.pageBottomPadding + "mm";
+      left.style.maxWidth = "30%";
+      innerDiv.appendChild(left);
+    } else {
+      innerDiv.appendChild(pageOneHeader);
+    }
   }
 }
 
 function createSourceFooter(innerDiv, spec) {
-  if (AppState.hidePageNumbers) {
-    return;
-  }
-
   const pageOneFooter = document.createElement("div");
+  // 측정용 지면과 실제 지면 모두 꼬리말의 자리와 위아래 여백을 유지한다.
+  if (AppState.hidePageNumbers) pageOneFooter.style.visibility = "hidden";
   pageOneFooter.style.flexShrink = "0";
   pageOneFooter.className =
     "w-full flex justify-between items-center text-xs text-slate-400 font-bold shrink-0";
@@ -83,6 +75,15 @@ function createSourceFooter(innerDiv, spec) {
     </span>
   `;
 
+  if (titleAndStudentHidden()) {
+    // 꼬리말이 여러 줄이어도 위쪽에 같은 높이와 간격을 확보한다.
+    const spacer = pageOneFooter.cloneNode(true);
+    spacer.style.visibility = "hidden";
+    spacer.setAttribute("aria-hidden", "true");
+    spacer.style.marginTop = SETTINGS.sourcePage.sourceBodyBottom + "mm";
+    spacer.querySelector(".footer-label-source").removeAttribute("contenteditable");
+    innerDiv.prepend(spacer);
+  }
   innerDiv.appendChild(pageOneFooter);
 }
 
@@ -95,9 +96,7 @@ function createSourceBody(innerDiv, spec) {
   // 머리말과 꼬리말을 제외한 실제 남은 높이를 모두 사용한다.
   pageOneBody.style.flex = "1 1 0%";
   pageOneBody.style.minHeight = "0";
-  if (!AppState.hidePageNumbers) {
-    pageOneBody.style.marginBottom = `${SETTINGS.sourcePage.sourceBodyBottom}mm`;
-  }
+  pageOneBody.style.marginBottom = `${SETTINGS.sourcePage.sourceBodyBottom}mm`;
 
   const frameDiv = document.createElement("div");
   let borderClasses =

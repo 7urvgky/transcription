@@ -5,37 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0f172a" />
     <meta name="apple-mobile-web-app-title" content="필사 용지" />
-    <link rel="manifest" href="./manifest.webmanifest?v=0.122013" />
+    <link rel="manifest" href="./manifest.webmanifest?v=0.122014" />
     <link rel="icon" href="icons/pen-icon-32.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="icons/pen-app.svg" sizes="any" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/pen-icon-180.png" />
-    <script defer src="js/pwa.js?v=0.122013"></script>
+    <script defer src="js/pwa.js?v=0.122014"></script>
     <title>필사 용지 만들기</title>
-    <link rel="stylesheet" href="utilities.css?v=0.122013" />
-    <link rel="stylesheet" href="fonts.css?v=0.122013" />
-    <!-- Version: 0.122013 -->
-    <link rel="stylesheet" href="workspace.css?v=0.122013" />
-    <script src="js/workspace.js?v=0.122013"></script>
-    <link rel="stylesheet" href="style.css?v=0.122013" />
-    <script src="js/settings.js?v=0.122013"></script>
-    <script src="js/app-state.js?v=0.122013"></script>
-    <script src="js/persistence.js?v=0.122013"></script>
-    <script src="js/ui-controller.js?v=0.122013"></script>
+    <link rel="stylesheet" href="utilities.css?v=0.122014" />
+    <link rel="stylesheet" href="fonts.css?v=0.122014" />
+    <!-- Version: 0.122014 -->
+    <link rel="stylesheet" href="workspace.css?v=0.122014" />
+    <script src="js/workspace.js?v=0.122014"></script>
+    <link rel="stylesheet" href="style.css?v=0.122014" />
+    <script src="js/settings.js?v=0.122014"></script>
+    <script src="js/app-state.js?v=0.122014"></script>
+    <script src="js/persistence.js?v=0.122014"></script>
+    <script src="js/ui-controller.js?v=0.122014"></script>
 
-    <script src="js/renderer.js?v=0.122013"></script>
-    <script src="js/grid-renderer.js?v=0.122013"></script>
+    <script src="js/renderer.js?v=0.122014"></script>
+    <script src="js/grid-renderer.js?v=0.122014"></script>
 
-    <script src="js/manuscript-engine.js?v=0.122013"></script>
-    <script src="js/source-page-engine.js?v=0.122013"></script>
+    <script src="js/manuscript-engine.js?v=0.122014"></script>
+    <script src="js/source-page-engine.js?v=0.122014"></script>
 
-    <script src="js/traditional-grid.js?v=0.122013"></script>
+    <script src="js/traditional-grid.js?v=0.122014"></script>
 
-    <script src="js/page-common.js?v=0.122013"></script>
-    <script src="js/source-page.js?v=0.122013"></script>
-    <script src="js/line-note-page.js?v=0.122013"></script>
-    <script src="js/grid-page-general.js?v=0.122013"></script>
-    <script src="js/preset.js?v=0.122013"></script>
-    <!-- Version: 0.122013 -->
+    <script src="js/page-common.js?v=0.122014"></script>
+    <script src="js/source-page.js?v=0.122014"></script>
+    <script src="js/line-note-page.js?v=0.122014"></script>
+    <script src="js/grid-page-general.js?v=0.122014"></script>
+    <script src="js/preset.js?v=0.122014"></script>
+    <!-- Version: 0.122014 -->
   </head>
   <body class="min-h-screen flex flex-col">
     <header
@@ -46,7 +46,7 @@
         <div>
           <h1 class="text-lg font-bold tracking-tight">필사 용지 만들기</h1>
           <div class="text-[10px] text-slate-400 font-medium tracking-wide">
-            Ver. 0.122013
+            Ver. 0.122014
           </div>
         </div>
       </div>
@@ -1513,9 +1513,13 @@
             >
               <div class="grid grid-cols-2 gap-3 text-xs text-slate-600">
                 <div>
-                  <span class="block mb-1 font-medium text-slate-500"
-                    >학교 이름</span
-                  >
+                  <div class="student-field-heading mb-1 font-medium text-slate-500">
+                    <label for="input-school">학교 이름</label>
+                    <label class="flex items-center cursor-pointer">
+                      <input type="checkbox" id="hide-school" aria-label="학교 이름 감추기" />
+                      감추기
+                    </label>
+                  </div>
                   <input
                     type="text"
                     id="input-school"
@@ -1525,9 +1529,13 @@
                   />
                 </div>
                 <div>
-                  <span class="block mb-1 font-medium text-slate-500"
-                    >학년 / 반</span
-                  >
+                  <div class="student-field-heading mb-1 font-medium text-slate-500">
+                    <label for="input-grade">학년 / 반</label>
+                    <label class="flex items-center cursor-pointer">
+                      <input type="checkbox" id="hide-grade" aria-label="학년 / 반 감추기" />
+                      감추기
+                    </label>
+                  </div>
                   <input
                     type="text"
                     id="input-grade"
@@ -1538,9 +1546,13 @@
                   />
                 </div>
                 <div class="col-span-2">
-                  <span class="block mb-1 font-medium text-slate-500"
-                    >학생 이름</span
-                  >
+                  <div class="student-field-heading mb-1 font-medium text-slate-500">
+                    <label for="input-name">학생 이름</label>
+                    <label class="flex items-center cursor-pointer">
+                      <input type="checkbox" id="hide-name" aria-label="학생 이름 감추기" />
+                      감추기
+                    </label>
+                  </div>
                   <input
                     type="text"
                     id="input-name"
@@ -1848,6 +1860,6 @@
       </div>
     </div>
 
-    <script src="js/main.js?v=0.122013"></script>
+    <script src="js/main.js?v=0.122014"></script>
   </body>
 </html>

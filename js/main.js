@@ -680,7 +680,11 @@ function rememberPreviewPosition() {
   const box = page.getBoundingClientRect();
   if (!box.height || box.top >= innerHeight || box.bottom <= 0) return;
   const mode = page.dataset.pageMode;
+  // 문서 스크롤을 공유하는 데스크톱에서 재조판으로 메뉴가 밀리지 않게 한다.
+  const sidebar = document.getElementById("sidebar");
+  const keepSidebar = !sidebar.hidden && matchMedia("(min-width: 1024px)").matches;
   const position = {
+    sidebarTop: keepSidebar ? Math.max(0, document.querySelector("header").getBoundingClientRect().bottom) : null,
     mode, index: pages.filter(el => el.dataset.pageMode === mode).indexOf(page),
     fraction: (center - box.top) / box.height,
   };
@@ -705,7 +709,18 @@ function restorePreviewPosition(wrappers) {
   if (!pos || matchMedia("print").matches) return;
   const pages = [...wrappers].filter(el => el.dataset.pageMode === pos.mode);
   const page = pages[Math.min(pos.index, pages.length - 1)];
-  if (!page) return;
+  let delta = 0;
+  if (page) delta = previewScrollDelta(page, pos);
+
+  if (pos.sidebarTop !== null && matchMedia("(min-width: 1024px)").matches) {
+    const headerBottom = document.querySelector("header").getBoundingClientRect().bottom;
+    // 상단 제목 표시줄이 일부 보이면 그대로 유지하고, 숨겨진 상태라면 다시 나타나지 않게 한다.
+    delta = pos.sidebarTop > 0 ? headerBottom - pos.sidebarTop : Math.max(delta, headerBottom);
+  }
+  if (Math.abs(delta) >= 0.5) window.scrollBy({top: delta, behavior: "instant"});
+}
+
+function previewScrollDelta(page, pos) {
   let delta;
   if (pos.offset !== undefined) {
     for (const p of document.querySelectorAll("#pages-container .p-inner-content p[data-offset]")) {
@@ -720,9 +735,8 @@ function restorePreviewPosition(wrappers) {
     const rect = page.getBoundingClientRect();
     delta = rect.top + rect.height * pos.fraction - innerHeight / 2;
   }
-  if (Math.abs(delta) >= 0.5) window.scrollBy({top: delta, behavior: "instant"});
+  return delta;
 }
-
 
 let scaleRequestPending = false;
 function adjustPreviewScale() {

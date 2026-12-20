@@ -99,19 +99,17 @@ function createLineNoteFooter(spec) {
 }
 
 function buildLineNotePage(innerDiv, spec, headerHTML, titleText, optRows) {
-  const headerElements = createLineNotePageHeader(headerHTML, titleText);
-
-  headerElements.forEach((el) => {
-    innerDiv.appendChild(el);
-  });
+  if (!useCenteredManuscript()) {
+    innerDiv.appendChild(createPageHeading("line", headerHTML, titleText));
+  }
 
   const gridWrapper = document.createElement("div");
 
   gridWrapper.className = "w-full flex items-center justify-center shrink-0";
   
   
-  if (AppState.hideInputTitle) {
-    gridWrapper.style.marginTop = `${SETTINGS.linenote.notetopmargin_notitle}mm`; // 줄 노트 위 여백
+  if (useCenteredManuscript()) {
+    gridWrapper.style.marginTop = "0";
   } else {
     gridWrapper.style.marginTop = `${SETTINGS.linenote.notetopmargin}mm`; // 줄 노트 위 여백
   }
@@ -128,52 +126,11 @@ function buildLineNotePage(innerDiv, spec, headerHTML, titleText, optRows) {
 }
 
 function buildLineNoteSkeletonPage(spec, pageClass, headerHTML, optRows) {
-  const titleText = AppState.hideInputTitle ? "" : AppState.articleTitle;
+  const titleText = AppState.articleTitle;
 
   const { wrapper, innerDiv } = createPageShell(pageClass, spec);
 
   buildLineNotePage(innerDiv, spec, headerHTML, titleText, optRows);
 
   return wrapper;
-}
-
-function createLineNotePageHeader(headerHTML, titleText) {
-  const elements = [];
-
-  if (AppState.hideManuscriptHeader) {
-    return elements;
-  }
-
-  elements.push(createGridHeader(headerHTML));
-
-  // 글 제목 표시 안 함 → 제목 영역 자체를 만들지 않는다.
-  if (!AppState.hideInputTitle) {
-    elements.push(createLineNoteTitle(titleText));
-  }
-
-  return elements;
-}
-
-function createLineNoteTitle(titleText) {
-  const title = document.createElement("div");
-
-  title.className = "mb-1 w-full text-left shrink-0";
-
-  title.style.marginTop = `${SETTINGS.linenote.notetitletopmargin}mm`;
-
-  title.style.marginBottom = `${SETTINGS.manuscript.gridLineGap}mm`;
-
-  title.innerHTML = `
-    <div>
-      <h2
-        class="title-placeholder font-serif-fixed text-xl font-bold tracking-wide text-slate-800 leading-tight max-w-[95%] break-keep whitespace-normal"
-        contenteditable="true"
-        style="word-break: keep-all;"
-      >
-        ${escapeHTML(titleText)}
-      </h2>
-    </div>
-  `;
-
-  return title;
 }

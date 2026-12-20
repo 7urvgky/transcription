@@ -3,7 +3,30 @@ function markStateChanged() {
   debouncedSave();
 }
 
+const studentVisibility = {
+  "hide-school": "hideSchoolName",
+  "hide-grade": "hideGradeInfo",
+  "hide-name": "hideStudentName",
+};
+
+function syncStudentVisibility() {
+  for (const [id, key] of Object.entries(studentVisibility)) {
+    document.getElementById(id).checked = AppState[key];
+    document.documentElement.classList.toggle(id, AppState[key]);
+  }
+}
+
 function bindUIEvents() {
+  for (const [id, key] of Object.entries(studentVisibility)) {
+    document.getElementById(id).addEventListener("change", event => {
+      const wasHidden = studentInfoHidden();
+      AppState[key] = event.target.checked;
+      syncStudentVisibility();
+      if (wasHidden !== studentInfoHidden()) renderPages();
+      markStateChanged();
+    });
+  }
+
   // 이벤트 리스너 바인딩
   document.getElementById("source-text").addEventListener("input", (e) => {
     AppState.sourceText = e.target.value;

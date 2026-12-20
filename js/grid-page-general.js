@@ -62,52 +62,11 @@ function createGridFooter(spec) {
   return footerDiv;
 }
 
-function createGridTitle(titleText) {
-  const title = document.createElement("div");
-
-  title.className = "w-full text-left shrink-0";
-
-  if (!AppState.hideInputTitle) {
-    title.style.marginTop = `${SETTINGS.manuscript.titleTopGap}mm`;
-
-    title.style.marginBottom = `${SETTINGS.manuscript.gridLineGap}mm`;
-
-    title.innerHTML = `
-      <div>
-        <h2
-          class="title-placeholder font-serif-fixed text-xl font-bold tracking-wide text-slate-800 leading-tight max-w-[95%] break-keep whitespace-normal"
-          contenteditable="true"
-          style="word-break: keep-all;"
-        >
-          ${escapeHTML(titleText)}
-        </h2>
-      </div>
-    `;
-  } else {
-    // 제목이 없을 때는 공간 제거
-    title.style.marginTop = "0";
-    title.style.marginBottom = `${SETTINGS.manuscript.gridLineGap}mm`;
-  }
-
-  // 실선은 항상 유지
-  title.appendChild(createTitleLine());
-
-  return title;
-}
-
 function createGridPageHeader(headerHTML, titleText) {
-  const elements = [];
-
-  if (AppState.hideManuscriptHeader) {
-    elements.push(createHorizontalLine(0, SETTINGS.manuscript.gridLineGap));
-    return elements;
+  if (useCenteredManuscript()) {
+    return [createHorizontalLine(0, SETTINGS.manuscript.gridLineGap)];
   }
-
-  elements.push(createGridHeader(headerHTML));
-
-  elements.push(createGridTitle(titleText));
-
-  return elements;
+  return [createPageHeading("grid", headerHTML, titleText)];
 }
 
 function buildGridPage(
@@ -180,27 +139,12 @@ function buildGridPage(
    */
   innerDiv.appendChild(manuscriptArea);
 
-  /*
-   * ============================================================
-   * 남는 공간
-   *
-   * 이 공간이 페이지의 남은 높이를 모두 차지한다.
-   * 따라서 footer가 원고지 높이에 영향을 받지 않는다.
-   * ============================================================
-   */
-  const footerSpacer = document.createElement("div");
-
-  footerSpacer.className = "flex-1 min-h-0";
-
-  innerDiv.appendChild(footerSpacer);
-
-  /*
-   * ============================================================
-   * 꼬리말 / 페이지 번호
-   *
-   * 페이지 바닥을 기준으로 배치한다.
-   * ============================================================
-   */
+  // 헤더가 있을 때만 남는 공간을 아래로 보낸다.
+  if (!useCenteredManuscript()) {
+    const footerSpacer = document.createElement("div");
+    footerSpacer.className = "flex-1 min-h-0";
+    innerDiv.appendChild(footerSpacer);
+  }
 
   if (!AppState.hidePageNumbers) {
     innerDiv.appendChild(createGridFooter(spec));
@@ -208,7 +152,7 @@ function buildGridPage(
 }
 
 function buildSkeletonPage(spec, pageClass, headerHTML, optRows, cellsPerPage) {
-  const titleText = AppState.hideInputTitle ? "" : AppState.articleTitle;
+  const titleText = AppState.articleTitle;
 
   const { wrapper, innerDiv } = createPageShell(pageClass, spec);
 

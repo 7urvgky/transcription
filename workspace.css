@@ -271,3 +271,17 @@
   #sidebar-toggle { width: 100%; padding: 8px; }
   #sidebar-toggle svg { rotate: 90deg; }
 }
+
+.student-field-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.student-field-heading label:last-child { margin-left: auto; gap: 3px; font-size: 11px; }
+.student-field-heading input { width: 13px; height: 13px; }
+.hide-school .school-placeholder,
+.hide-grade .grade-placeholder,
+.hide-name .student-name-box,
+.hide-name .preset-name-box { visibility: hidden; }

@@ -86,10 +86,8 @@ const SETTINGS = {
   },
 
   linenote: {
-    notetitletopmargin: 10, // 줄 노트 글 제목 위 여백
+    notetitletopmargin: 5, // 줄 노트 글 제목 위 여백
     notetopmargin: 5, // 줄 노트 원고지 위 여백
-
-    notetopmargin_notitle: 15, // 줄 노트 글 제목 표시 안 할 때 원고지 위 여백
   },
 
   // 프리셋 원고지 전용 표식·학생 정보 위치 설정

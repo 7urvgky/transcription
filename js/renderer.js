@@ -468,6 +468,7 @@ function buildPageSpecs() {
 function renderPages() {
   rememberPreviewPosition();
   syncPracticeOptions();
+  syncStudentVisibility();
   const container = document.getElementById("pages-container");
   const computedGridRows = getActiveGridRows(AppState.gridCols);
   const currentLayoutSignature = [
@@ -486,6 +487,7 @@ function renderPages() {
     computedGridRows,
 
     AppState.hideInputTitle,
+    studentInfoHidden(),
 
     AppState.hideManuscriptHeader,
     AppState.hideCharCount,

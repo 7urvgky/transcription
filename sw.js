@@ -4,7 +4,7 @@
 const root = self.registration.scope;
 const prefix = "transcription:" + root + ":";
 // 오프라인 파일 구성이 바뀌면 이 번호를 올린다.
-const cacheName = prefix + "0.122013";
+const cacheName = prefix + "0.122014";
 const url = path => new URL(path, root).href;
 
 self.addEventListener("install", event => {

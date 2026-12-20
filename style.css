@@ -73,7 +73,7 @@ body {
 
 /* 실시간 인쇄 지면 편집 영역 인디케이터 및 영역 유지 장치 */
 [contenteditable="true"] {
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
   border-radius: 4px;
   padding: 1px 4px;
   -webkit-user-select: text !important;

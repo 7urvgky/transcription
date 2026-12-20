@@ -9,6 +9,9 @@ const DEFAULT_APP_STATE = {
   practiceRows: false,
 
   hideStudentInfo: false,
+  hideSchoolName: false,
+  hideGradeInfo: false,
+  hideStudentName: false,
   schoolName: SETTINGS.defaults.schoolName,
   gradeInfo: SETTINGS.defaults.gradeInfo,
   studentName: SETTINGS.defaults.studentName,
@@ -81,6 +84,9 @@ const AppState = {
   practiceRows: DEFAULT_APP_STATE.practiceRows,
 
   hideStudentInfo: DEFAULT_APP_STATE.hideStudentInfo,
+  hideSchoolName: DEFAULT_APP_STATE.hideSchoolName,
+  hideGradeInfo: DEFAULT_APP_STATE.hideGradeInfo,
+  hideStudentName: DEFAULT_APP_STATE.hideStudentName,
   schoolName: DEFAULT_APP_STATE.schoolName,
   gradeInfo: DEFAULT_APP_STATE.gradeInfo,
   studentName: DEFAULT_APP_STATE.studentName,
