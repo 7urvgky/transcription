@@ -3,55 +3,50 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="apple-mobile-web-app-title" content="필사 용지" />
+    <link rel="manifest" href="./manifest.webmanifest?v=0.122009" />
+    <link rel="icon" href="icons/pen-icon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="icons/pen-app.svg" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/pen-icon-180.png" />
+    <script defer src="js/pwa.js?v=0.122009"></script>
     <title>필사 용지 만들기</title>
-    <link rel="stylesheet" href="utilities.css?v=0.122008" />
-    <link rel="stylesheet" href="fonts.css?v=0.122008" />
-    <!-- Version: 0.122008 -->
-    <link rel="stylesheet" href="style.css?v=0.122008-1" />
-    <script src="js/settings.js?v=0.122008"></script>
-    <script src="js/app-state.js?v=0.122008"></script>
-    <script src="js/persistence.js?v=0.122008"></script>
-    <script src="js/ui-controller.js?v=0.122008"></script>
+    <link rel="stylesheet" href="utilities.css?v=0.122009" />
+    <link rel="stylesheet" href="fonts.css?v=0.122009" />
+    <!-- Version: 0.122009 -->
+    <link rel="stylesheet" href="workspace.css?v=0.122009" />
+    <script src="js/workspace.js?v=0.122009"></script>
+    <link rel="stylesheet" href="style.css?v=0.122009" />
+    <script src="js/settings.js?v=0.122009"></script>
+    <script src="js/app-state.js?v=0.122009"></script>
+    <script src="js/persistence.js?v=0.122009"></script>
+    <script src="js/ui-controller.js?v=0.122009"></script>
 
-    <script src="js/renderer.js?v=0.122008"></script>
-    <script src="js/grid-renderer.js?v=0.122008"></script>
+    <script src="js/renderer.js?v=0.122009"></script>
+    <script src="js/grid-renderer.js?v=0.122009"></script>
 
-    <script src="js/manuscript-engine.js?v=0.122008"></script>
-    <script src="js/source-page-engine.js?v=0.122008"></script>
+    <script src="js/manuscript-engine.js?v=0.122009"></script>
+    <script src="js/source-page-engine.js?v=0.122009"></script>
 
-    <script src="js/traditional-grid.js?v=0.122008"></script>
+    <script src="js/traditional-grid.js?v=0.122009"></script>
 
-    <script src="js/page-common.js?v=0.122008"></script>
-    <script src="js/source-page.js?v=0.122008"></script>
-    <script src="js/line-note-page.js?v=0.122008"></script>
-    <script src="js/grid-page-general.js?v=0.122008"></script>
-    <script src="js/preset.js?v=0.122008"></script>
-    <!-- Version: 0.122008 -->
+    <script src="js/page-common.js?v=0.122009"></script>
+    <script src="js/source-page.js?v=0.122009"></script>
+    <script src="js/line-note-page.js?v=0.122009"></script>
+    <script src="js/grid-page-general.js?v=0.122009"></script>
+    <script src="js/preset.js?v=0.122009"></script>
+    <!-- Version: 0.122009 -->
   </head>
   <body class="min-h-screen flex flex-col">
     <header
       class="bg-slate-900 text-white shadow-md no-print py-4 px-6 flex justify-between items-center z-10 shrink-0"
     >
       <div class="flex items-center space-x-3">
-        <div class="bg-emerald-600 p-2 rounded-lg">
-          <svg
-            class="w-6 h-6 text-white"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2.5"
-              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-            ></path>
-          </svg>
-        </div>
+        <img src="icons/pen-app.svg" width="40" height="40" alt="" />
         <div>
           <h1 class="text-lg font-bold tracking-tight">필사 용지 만들기</h1>
           <div class="text-[10px] text-slate-400 font-medium tracking-wide">
-            Ver. 0.122008
+            Ver. 0.122009
           </div>
         </div>
       </div>
@@ -87,18 +82,18 @@
             </svg>
             <span class="text-base tracking-wide">인쇄 및 PDF로 저장</span>
           </button>
-          <div class="flex gap-2 mt-2">
-            <button
-              onclick="exportSettings()"
-              class="flex-1 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold py-1.5 rounded-lg border border-slate-200 transition-all active:scale-[0.98]"
-            >
-              내용/설정 저장하기
+          <div class="library-actions">
+            <button type="button" onclick="exportSettings()" title="내용과 설정을 파일로 저장">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+              저장하기
             </button>
-            <button
-              onclick="document.getElementById('import-settings-file').click()"
-              class="flex-1 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold py-1.5 rounded-lg border border-slate-200 transition-all active:scale-[0.98]"
-            >
+            <button type="button" onclick="document.getElementById('import-settings-file').click()" title="파일에서 내용과 설정 불러오기">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v2M3 19l3-8h16l-3 9H4Z"/></svg>
               불러오기
+            </button>
+            <button id="recent-work" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5M3.5 10a9 9 0 1 1 1 7M12 7v6l3 2"/></svg>
+              최근 작업
             </button>
           </div>
           <input
@@ -111,11 +106,11 @@
         </div>
 
         <!-- 셋팅 제어판 영역 -->
-        <div class="flex-1 overflow-y-auto p-6 pt-4 space-y-6">
+        <div id="settings-panel" class="flex-1 overflow-y-auto p-6 pt-4 space-y-6">
           <!-- 1. 용지 방향 -->
           <div>
             <label class="block text-slate-700 font-bold mb-2 text-sm"
-              >1. 용지 방향</label
+              >용지 방향</label
             >
             <div class="grid grid-cols-2 gap-2">
               <button
@@ -165,7 +160,7 @@
           <div>
             <div class="flex items-center justify-between mb-2">
               <label class="text-slate-700 font-bold text-sm">
-                2. 글 제목
+                글 제목
               </label>
 
               <label
@@ -193,24 +188,32 @@
             <label
               class="block text-slate-700 font-bold mb-2 text-sm flex justify-between items-center"
             >
-              <span>3. 필사할 원문 붙여넣기</span>
+              <span>필사할 원문 붙여넣기</span>
               <span id="char-counter" class="text-xs font-normal text-slate-500"
                 >0자 입력됨</span
               >
             </label>
-            <div class="source-input-wrap">
-              <textarea
-                id="source-text"
-                aria-label="필사할 원문 붙여넣기"
-                aria-describedby="source-resize-hint"
-                class="w-full h-36 p-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm leading-relaxed"
-                placeholder="여기에 필사할 원문을 붙여 넣으세요."
-              ></textarea>
-              <svg class="source-resize-grip" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 20 20 4M11 20 20 11M18 20 20 18" fill="none"
-                  stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-              </svg>
-              <span id="source-resize-hint">오른쪽 아래 모서리를 아래로 드래그하면 입력칸이 커집니다.</span>
+            <div>
+              <div class="source-input-wrap">
+                <textarea
+                  id="source-text"
+                  aria-label="필사할 원문 붙여넣기"
+                  aria-describedby="source-resize-hint"
+                  class="w-full h-36 p-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm leading-relaxed"
+                  placeholder="여기에 필사할 원문을 붙여 넣으세요."
+                ></textarea>
+                <svg class="source-resize-grip" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 20 20 4M11 20 20 11M18 20 20 18" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                <span id="source-resize-hint">오른쪽 아래 모서리를 아래로 드래그하면 입력칸이 커집니다.</span>
+              </div>
+              <fieldset class="reading-options" aria-label="원문 보기">
+                <label class="text-slate-600 font-semibold text-xs">글자 모양<select id="sourceFontFamily"></select></label>
+                <label class="text-slate-600 font-semibold text-xs">글자 크기<span class="size-field"><select id="sourceFontSize"></select><span class="size-default" aria-hidden="true">12pt <span class="default-size-hint">(기본)</span></span></span></label>
+                <label class="text-slate-600 font-semibold text-xs">줄 간격<select id="sourceLineSpacing"></select></label>
+                <label class="text-slate-600 font-semibold text-xs">다단<select id="sourceColumnCount"></select></label>
+              </fieldset>
             </div>
           </div>
 
@@ -218,7 +221,7 @@
           <div>
             <div class="flex items-center justify-between mb-2">
               <label class="block text-slate-700 font-bold text-sm"
-                >4. 원고지 설정</label
+                >원고지 설정</label
               >
               <div class="relative">
                 <button
@@ -241,7 +244,7 @@
                       aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
                       fill="none" stroke="currentColor" stroke-width="1.7"
                       stroke-linecap="round" stroke-linejoin="round"
-                      class="shrink-0 text-rose-600"
+                      class="shrink-0 text-emerald-700"
                     >
                       <path d="M3 4v5h5"/>
                       <path d="M3.5 9a9 9 0 1 1 .3 6.7"/>
@@ -373,6 +376,8 @@
                 </label>
               </div>
 
+              <details id="paper-extras" class="paper-extras">
+                <summary>글자 위치 · 원고지 색상 · 불투명도</summary>
               <!-- 글자 상하 위치 미세 조정 -->
               <div class="pt-3 border-t border-slate-200/60">
                 <label
@@ -560,12 +565,13 @@
                   </div>
                 </div>
               </div>
+              </details>
             </div>
           </div>
           <!-- 가이드 설정 -->
           <div>
             <label class="block text-slate-700 font-bold mb-2 text-sm"
-              >5. 가이드 설정</label
+              >가이드 설정</label
             >
             <div
               class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-4"
@@ -583,7 +589,7 @@
               </label>
               <label class="flex items-center cursor-pointer">
                 <input type="checkbox" id="source-column-divider" class="form-checkbox h-4 w-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500" />
-                <span class="ml-2.5 text-xs text-slate-700 font-bold">가로 원문 두 단 사이 점선 표시</span>
+                <span class="ml-2.5 text-xs text-slate-700 font-bold">원문 단 사이 점선 표시</span>
               </label>
               <label class="flex items-center cursor-pointer">
                 <input
@@ -629,7 +635,7 @@
               </label>
 
               <!-- 색상 / 불투명도 설정 접어 두기-->
-              <details>
+              <details id="guide-extras">
                 <summary
                   class="cursor-pointer ml-2.5 text-sm font-bold text-emerald-700 mt-7 mb-2"
                 >
@@ -1484,7 +1490,7 @@
           <div>
             <div class="flex items-end justify-between mb-2">
               <label class="text-slate-700 font-bold text-sm">
-                6. 학생 정보
+                학생 정보
               </label>
               <label
                 class="flex items-center cursor-pointer text-xs font-bold text-slate-500 hover:text-slate-700"
@@ -1546,7 +1552,7 @@
           <!-- 7. 출력 설정 -->
           <div>
             <label class="block text-slate-700 font-bold mb-2 text-sm"
-              >7. 출력 설정</label
+              >출력 설정</label
             >
             <div
               class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3"
@@ -1595,7 +1601,7 @@
             onclick="triggerResetConfirm()"
             class="w-full mt-1 bg-red-50 hover:bg-red-100 text-red-700 text-sm font-semibold py-1.5 px-4 rounded-lg border border-red-200 transition-all active:scale-[0.98]"
           >
-            임시 저장 데이터 초기화
+            현재 임시 저장 초기화
           </button>
         </div>
       </aside>
@@ -1622,8 +1628,11 @@
 
         <!-- 플로팅 컨트롤러 -->
         <div
-          class="fixed bottom-6 right-6 bg-slate-900/90 backdrop-blur text-white px-3 py-2 rounded-xl shadow-2xl border border-slate-700/50 flex items-center space-x-3 z-30 no-print"
+          id="preview-tools" class="fixed bottom-6 right-6 bg-slate-900/90 backdrop-blur text-white px-3 py-2 rounded-xl shadow-2xl border border-slate-700/50 flex items-center space-x-3 z-30 no-print"
         >
+          <button id="browse-pages" type="button" title="쪽 모아보기" aria-label="쪽 모아보기" aria-haspopup="dialog" aria-controls="page-browser">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+          </button>
           <!-- 현재 화면 표시 쪽 / 전체 쪽 수 대화형 클릭 네비게이션 인디케이터 배지 -->
           <div
             id="pages-badge-container"
@@ -1731,6 +1740,30 @@
       </main>
     </div>
 
+    <dialog id="page-browser" class="no-print" aria-labelledby="browser-title">
+      <div class="browser-bar">
+        <h2 id="browser-title">쪽 모아보기</h2>
+        <span id="browser-count"></span>
+        <button id="close-browser" type="button" aria-label="닫기">×</button>
+      </div>
+      <div id="page-thumbs"></div>
+    </dialog>
+
+    <dialog id="library" aria-labelledby="library-title" class="no-print">
+      <div class="library-titlebar">
+        <h2 id="library-title">최근 작업</h2>
+        <button type="button" id="close-library" aria-label="닫기">×</button>
+      </div>
+      <p id="library-info"></p>
+      <div id="recent-tools">
+        <button id="new-paper" type="button" class="primary">새 작업</button>
+        <button id="snapshot-paper" type="button">현재 작업 사본 저장</button>
+        <button id="clear-history" type="button">목록 비우기</button>
+      </div>
+      <p id="library-status" role="status"></p>
+      <ul id="library-list"></ul>
+    </dialog>
+    <div id="paper-notice" role="status" class="no-print" hidden></div>
     <!-- 커스텀 대화상자 모달 -->
     <div
       id="custom-modal-overlay"
@@ -1792,6 +1825,6 @@
       </div>
     </div>
 
-    <script src="js/main.js?v=0.122008"></script>
+    <script src="js/main.js?v=0.122009"></script>
   </body>
 </html>

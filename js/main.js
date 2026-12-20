@@ -36,7 +36,15 @@ function debounce(func, wait) {
 }
 
 // Hydrated 상태를 UI 뷰에 정적 매핑
+function syncReadingOptions() {
+  for (const key of Object.keys(SETTINGS.sourcePage.readingOptions)) {
+    document.getElementById(key).value = AppState[key];
+  }
+  document.getElementById("source-column-divider").closest("label").hidden = getSourceColumnCount() === 1;
+}
+
 function applyLoadedDataToUI() {
+  syncReadingOptions();
   document.getElementById("source-text").value = AppState.sourceText;
   document.getElementById("hide-input-title").checked = AppState.hideInputTitle;
   document.getElementById("input-title").value = AppState.articleTitle;
@@ -122,8 +130,9 @@ function closeCustomModal(isConfirmed) {
 function triggerResetConfirm() {
   showCustomConfirm(
     "임시 저장 데이터 초기화",
-    "입력된 내용과 설정을 완전히 초기화하고 처음으로 되돌릴까요?",
+    "현재 입력과 임시 저장을 초기화할까요? 최근 작업은 별도로 보관됩니다.",
     function () {
+      PaperWorkspace.forgetActive();
       localStorage.removeItem("manuscriptPaperData");
       location.reload();
     },
@@ -462,6 +471,7 @@ function updateCharYOffset(val) {
 
 function setOrientation(mode) {
   AppState.orientation = mode;
+  syncReadingOptions();
 
   const btnPortrait = document.getElementById("btn-portrait");
   const btnLandscape = document.getElementById("btn-landscape");
@@ -913,10 +923,36 @@ async function initApp() {
     if (restore) {
       loadFromLocalStorage();
     } else {
+      PaperWorkspace.forgetActive();
       localStorage.removeItem("manuscriptPaperData");
     }
   }
 
+  for (const [key, values] of Object.entries(SETTINGS.sourcePage.readingOptions)) {
+    const select = document.getElementById(key);
+    for (const value of values) {
+      let label = value;
+      if (value === "auto") label = "자동";
+      else if (key === "sourceColumnCount") label = value + "단";
+      else if (key === "sourceFontFamily") label = value === "sans" ? "고딕체" : "명조체";
+      const option = new Option(label, value);
+      if (key === "sourceFontSize" && value === DEFAULT_APP_STATE.sourceFontSize) {
+        const hint = document.createElement("span");
+        hint.className = "default-size-hint";
+        hint.textContent = " (기본)";
+        option.append(hint);
+        option.defaultSelected = true;
+      }
+      select.add(option);
+    }
+    select.addEventListener("change", () => {
+      AppState[key] = select.value;
+      syncReadingOptions();
+      markStateChanged();
+      renderPages();
+    });
+  }
+  PaperWorkspace.init();
   applyLoadedDataToUI();
 
   document.getElementById("trace-font-family").addEventListener("change", (event) => {

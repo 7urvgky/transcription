@@ -434,6 +434,10 @@ function renderPages() {
     AppState.presetId,
     AppState.traceFontFamily,
     AppState.charScale,
+    AppState.sourceFontSize,
+    AppState.sourceFontFamily,
+    AppState.sourceLineSpacing,
+    AppState.sourceColumnCount,
     AppState.sourceColumnDivider,
     computedGridRows,
 

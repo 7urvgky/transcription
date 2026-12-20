@@ -116,6 +116,7 @@ function createSourceBody(innerDiv, spec) {
   const pInnerContent = document.createElement("div");
   pInnerContent.className =
     "font-serif-fixed text-slate-800 leading-[2.2] font-medium w-full text-justify p-inner-content outline-none";
+  pInnerContent.classList.toggle("source-sans", AppState.sourceFontFamily === "sans");
   pInnerContent.style.textJustify = "inter-character";
   pInnerContent.style.wordBreak =
     SETTINGS.sourcePage.lineBreakMode === "character" ? "break-all" : "keep-all";
@@ -131,33 +132,38 @@ function createSourceBody(innerDiv, spec) {
     height: "100%", minHeight: "0", lineHeight: "2.2", fontWeight: "500",
   });
 
-  if (AppState.orientation === "landscape") {
-    // Safari 인쇄에서는 CSS 다단이 두 번째 열을 지면 밖으로 밀어낼 수 있어,
-    // 실제 두 개의 열 DOM을 사용한다.
+  const columnCount = getSourceColumnCount();
+  if (columnCount > 1) {
+    // Safari 인쇄에서도 단이 지면 안에 유지되도록 각각의 열을 직접 만든다.
     pInnerContent.classList.add("source-columns");
     pInnerContent.style.display = "flex";
     pInnerContent.style.gap = `${SETTINGS.sourcePage.landscapeColumnGap}mm`;
 
-    // 배경 인쇄 옵션과 무관하게 두 단 사이에 벡터 점선 하나만 그린다.
+    // 각 열 사이의 여백 중앙에 인쇄용 벡터 점선을 놓는다.
     if (AppState.sourceColumnDivider) {
       const config = SETTINGS.sourcePage;
       const ns = "http://www.w3.org/2000/svg";
-      const svg = document.createElementNS(ns, "svg");
-      svg.setAttribute("class", "source-column-divider");
-      svg.setAttribute("aria-hidden", "true");
-      const line = document.createElementNS(ns, "line");
-      line.setAttribute("x1", "50%");
-      line.setAttribute("x2", "50%");
-      line.setAttribute("y2", "100%");
-      line.setAttribute("stroke", "currentColor");
-      line.setAttribute("stroke-width", `${config.landscapeColumnDividerWidthMm}mm`);
-      line.setAttribute("stroke-dasharray",
-        `${config.landscapeColumnDividerDashMm}mm ${config.landscapeColumnDividerGapMm}mm`);
-      svg.appendChild(line);
-      pInnerContent.appendChild(svg);
+      for (let i = 1; i < columnCount; i++) {
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("class", "source-column-divider");
+        svg.setAttribute("aria-hidden", "true");
+        const fraction = i / columnCount;
+        svg.style.width = config.landscapeColumnGap + "mm";
+        svg.style.left = `calc(${fraction * 100}% - ${(1 - fraction) * config.landscapeColumnGap}mm)`;
+        const line = document.createElementNS(ns, "line");
+        line.setAttribute("x1", "50%");
+        line.setAttribute("x2", "50%");
+        line.setAttribute("y2", "100%");
+        line.setAttribute("stroke", "currentColor");
+        line.setAttribute("stroke-width", `${config.landscapeColumnDividerWidthMm}mm`);
+        line.setAttribute("stroke-dasharray",
+          `${config.landscapeColumnDividerDashMm}mm ${config.landscapeColumnDividerGapMm}mm`);
+        svg.appendChild(line);
+        pInnerContent.appendChild(svg);
+      }
     }
 
-    for (let columnIndex = 0; columnIndex < 2; columnIndex++) {
+    for (let columnIndex = 0; columnIndex < columnCount; columnIndex++) {
       const column = document.createElement("div");
       column.className = "source-column min-w-0 flex-1";
       column.style.flex = "1 1 0";

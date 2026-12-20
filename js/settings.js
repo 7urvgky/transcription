@@ -7,6 +7,9 @@
  */
 
 const SETTINGS = {
+  workspace: {
+    recentLimit: 10, // 이 브라우저에 자동 보관할 최근 작업 수
+  },
   // =====================================================
   // 페이지 레이아웃(mm)
   // =====================================================
@@ -30,11 +33,17 @@ const SETTINGS = {
   // 원문 보기 페이지 설정
   // =====================================================
   sourcePage: {
+    readingOptions: {
+      sourceFontSize: Array.from({ length: 17 }, (_, i) => (i + 8) + "pt"),
+      sourceFontFamily: ["serif", "sans"],
+      sourceLineSpacing: ["auto", "140%", "160%", "180%", "200%", "220%", "240%", "260%", "280%", "300%"],
+      sourceColumnCount: ["auto", "1", "2", "3"],
+    },
     // 가로·세로 원문 본문 줄바꿈 기준. "word"는 어절 단위, "character"는 문자 단위
     lineBreakMode: "character",
 
     landscapeColumnGap: 15, // 가로 모드 열 간격 mm
-    showLandscapeColumnDivider: true, // 가로 원문 두 단 사이 점선 표시
+    showLandscapeColumnDivider: true, // 원문 단 사이 점선 표시
     landscapeColumnDividerWidthMm: 0.25, // 중앙 점선 두께
     landscapeColumnDividerDashMm: 1, // 중앙 점선의 선 길이
     landscapeColumnDividerGapMm: 1, // 중앙 점선의 선 간격

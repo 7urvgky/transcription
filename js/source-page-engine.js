@@ -4,6 +4,12 @@
 
 const SourcePageEngine = {};
 
+function getSourceColumnCount() {
+  return AppState.sourceColumnCount === "auto"
+    ? (AppState.orientation === "landscape" ? 2 : 1)
+    : Number(AppState.sourceColumnCount);
+}
+
 function sourceColumns(content) {
   const columns = Array.from(content.querySelectorAll(".source-column"));
   return columns.length ? columns : [content];
@@ -48,24 +54,26 @@ SourcePageEngine.paginateSourceText = function (paragraphs) {
     const height = content.getBoundingClientRect().height;
     const nominal = parseFloat(getComputedStyle(content).fontSize) * 2.2;
     const rows = Math.max(1, Math.round(height / nominal));
-    const lineHeight = Math.floor(height / rows * 64) / 64;
+    const lineHeight = AppState.sourceLineSpacing === "auto"
+      ? Math.floor(height / rows * 64) / 64
+      : Math.floor(parseFloat(getComputedStyle(content).fontSize) *
+          parseInt(AppState.sourceLineSpacing, 10) / 100 * 64) / 64;
     content.style.lineHeight = lineHeight + "px";
     return { columns, lineHeight };
 
   }
 
-  function layout(fontSize, singlePage) {
+  try {
+    const fontSize = AppState.sourceFontSize;
     const pages = [];
     let columns, column, segments;
     function nextColumn() {
-      if (columns && ++column < columns.length) return true;
-      if (singlePage && pages.length) return false;
+      if (columns && ++column < columns.length) return;
       const measured = measurePage(pages.length, fontSize);
       columns = measured.columns;
       column = 0;
       segments = [];
       pages.push({ fontSize, segments, lineHeight: measured.lineHeight });
-      return true;
     }
     nextColumn();
     for (const paragraph of paragraphs) {
@@ -109,18 +117,13 @@ SourcePageEngine.paginateSourceText = function (paragraphs) {
           segments.push({ ...segment, text: text.slice(0, end) });
           text = text.slice(end);
           isContinued = true;
-        } else if (!p.previousElementSibling && pages.length > 1 && !singlePage) {
+        } else if (!p.previousElementSibling && pages.length > 1) {
           throw new Error("원문 한 줄을 표시할 공간이 부족합니다.");
         }
-        if (!nextColumn()) return null;
+        nextColumn();
       }
     }
     return pages;
-  }
-
-  try {
-    return layout("12pt", true) || layout("11pt", true) ||
-      layout("10pt", true) || layout("12pt", false);
   } finally {
     host.remove();
   }

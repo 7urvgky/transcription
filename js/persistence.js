@@ -58,6 +58,10 @@ function isDefaultState() {
     AppState.hideCharCount === DEFAULT_APP_STATE.hideCharCount &&
     AppState.hidePageNumbers === DEFAULT_APP_STATE.hidePageNumbers &&
     AppState.traditionalGrid === DEFAULT_APP_STATE.traditionalGrid &&
+    AppState.sourceFontSize === DEFAULT_APP_STATE.sourceFontSize &&
+    AppState.sourceFontFamily === DEFAULT_APP_STATE.sourceFontFamily &&
+    AppState.sourceLineSpacing === DEFAULT_APP_STATE.sourceLineSpacing &&
+    AppState.sourceColumnCount === DEFAULT_APP_STATE.sourceColumnCount &&
     AppState.sourceColumnDivider === DEFAULT_APP_STATE.sourceColumnDivider &&
     AppState.presetId === DEFAULT_APP_STATE.presetId &&
     AppState.presetMode === DEFAULT_APP_STATE.presetMode &&
@@ -128,7 +132,18 @@ function saveToLocalStorage() {
 
   AppState.lastSavedTime = new Date().toISOString();
 
-  localStorage.setItem("manuscriptPaperData", JSON.stringify(AppState));
+  try {
+    let recentId;
+    try {
+      recentId = PaperWorkspace.remember();
+    } finally {
+      localStorage.setItem("manuscriptPaperData", JSON.stringify({ ...AppState, recentId }));
+    }
+  } catch {
+    document.getElementById("auto-save-status").textContent =
+      "저장 공간이 부족합니다. 저장하기 버튼으로 파일을 보관하세요.";
+    return;
+  }
 
   updateAutoSaveStatus();
 }
@@ -137,6 +152,7 @@ function saveToLocalStorage() {
 function readPaperSettings(data) {
   if (!data || typeof data.sourceText !== "string") throw new Error("원문");
   const options = {
+    ...SETTINGS.sourcePage.readingOptions,
     orientation: ["portrait", "landscape"],
     gridCols: ["10", "12", "14", "16", "18", "20", "22", "24", "25", "line"],
     traceFontFamily: ["serif", "sans"],
@@ -148,6 +164,8 @@ function readPaperSettings(data) {
     squareGuideInset: [0.025, 0.25], charScale: [0.01, 1],
   };
   function validate(key, value) {
+    // 이전 작업의 자동 글자 크기는 기본 고정 크기로 불러온다.
+    if (key === "sourceFontSize" && value === "auto") return DEFAULT_APP_STATE.sourceFontSize;
     const original = DEFAULT_APP_STATE[key];
     if (original === null ? value !== null && typeof value !== "string"
       : typeof value !== typeof original) throw new Error(key);
@@ -260,56 +278,61 @@ function importSettings(event) {
       for (const key of ["studentName", "schoolName", "gradeInfo"]) {
         if (next[key].length > 10) throw new Error("학생 정보는 항목별 최대 10자");
       }
-      Object.assign(AppState, next);
-      document.getElementById("pages-container").replaceChildren();
+      PaperWorkspace.startDocument(next);
     } catch (error) {
       showCustomAlert("가져오기 실패", `설정값을 확인해 주세요. (${error.message})`);
       return;
     }
 
-    applyLoadedDataToUI();
-
-    updatePageStyleSheet();
-    setOrientation(AppState.orientation);
-
-    const presetGridColors = [
-      "#000000",
-      "#69afa0",
-      "#ff0000",
-      "#2563eb",
-      "#991b1b",
-    ];
-    const presetGuideColors = [
-      "#000000",
-      "#69afa0",
-      "#ff0000",
-      "#2563eb",
-      "#991b1b",
-    ];
-
-    setGridColor(
-      AppState.currentGridColor,
-      !presetGridColors.includes(AppState.currentGridColor),
-      false,
-    );
-    setGuideColor(
-      AppState.crossGuideColor,
-      !presetGuideColors.includes(AppState.crossGuideColor),
-      false,
-    );
-
-    setleftTriangleGuideColor(AppState.leftTriangleGuideColor, false);
-    setTopTriangleGuideColor(AppState.topTriangleGuideColor, false);
-    setDiamondGuideColor(AppState.diamondGuideColor, false);
-    setSquareGuideColor(AppState.squareGuideColor, false);
-    updateGridOpacity(AppState.gridOpacity * 100);
-    updateGuideOpacity(AppState.crossGuideOpacity * 100);
-    updateCharYOffset(AppState.charYOffset);
-
-    saveToLocalStorage();
-    renderPages();
-    refreshRenderedGridColors();
   };
   reader.onerror = () => showCustomAlert("가져오기 실패", "설정 파일을 읽지 못했습니다.");
   reader.readAsText(file);
+}
+
+// 파일과 브라우저 보관함에 공통 적용한다.
+function applyPaperSettings(next) {
+  Object.assign(AppState, next);
+  document.getElementById("pages-container").replaceChildren();
+  applyLoadedDataToUI();
+
+  updatePageStyleSheet();
+  setOrientation(AppState.orientation);
+
+  const presetGridColors = [
+    "#000000",
+    "#69afa0",
+    "#ff0000",
+    "#2563eb",
+    "#991b1b",
+  ];
+  const presetGuideColors = [
+    "#000000",
+    "#69afa0",
+    "#ff0000",
+    "#2563eb",
+    "#991b1b",
+  ];
+
+  setGridColor(
+    AppState.currentGridColor,
+    !presetGridColors.includes(AppState.currentGridColor),
+    false,
+  );
+  setGuideColor(
+    AppState.crossGuideColor,
+    !presetGuideColors.includes(AppState.crossGuideColor),
+    false,
+  );
+
+  setleftTriangleGuideColor(AppState.leftTriangleGuideColor, false);
+  setTopTriangleGuideColor(AppState.topTriangleGuideColor, false);
+  setDiamondGuideColor(AppState.diamondGuideColor, false);
+  setSquareGuideColor(AppState.squareGuideColor, false);
+  updateGridOpacity(AppState.gridOpacity * 100);
+  updateGuideOpacity(AppState.crossGuideOpacity * 100);
+  updateCharYOffset(AppState.charYOffset);
+
+  saveToLocalStorage();
+  renderPages();
+  refreshRenderedGridColors();
 }

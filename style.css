@@ -18,49 +18,16 @@
   font-style: normal !important;
 }
 
+.p-inner-content.source-sans,
 html.trace-font-sans .trace-text-node {
   font-family:
     "Noto Sans JP", "Noto Sans KR", "Malgun Gothic", sans-serif !important;
 }
 
-/* 프리셋 활성 시 애니메이션 코드 */
-.preset-active {
-  animation: preset-glow 1.8s ease-in-out infinite;
-  box-shadow:
-    0 0 0 2px rgba(236, 72, 153, 0.2),
-    0 0 12px rgba(236, 72, 153, 0.48);
-}
-
-@keyframes preset-glow {
-  0%,
-  100% {
-    background-color: #fce7f3;
-    color: #9d174d;
-    border-color: #f472b6;
-    box-shadow:
-      0 0 0 2px rgba(236, 72, 153, 0.25),
-      0 0 9px rgba(236, 72, 153, 0.38);
-  }
-  50% {
-    background-color: #fbcfe8;
-    color: #831843;
-    border-color: #ec4899;
-    box-shadow:
-      0 0 0 3px rgba(236, 72, 153, 0.38),
-      0 0 17px rgba(236, 72, 153, 0.68);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .preset-active {
-    animation: none;
-    background-color: #fbcfe8;
-    color: #831843;
-    border-color: #ec4899;
-    box-shadow:
-      0 0 0 2px rgba(236, 72, 153, 0.3),
-      0 0 12px rgba(236, 72, 153, 0.55);
-  }
+#preset-menu-button.preset-active {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #6ee7b7;
 }
 
 body {
@@ -188,7 +155,7 @@ body {
   margin-left: auto;
   content: "✓";
   float: right;
-  color: #b91c1c;
+  color: #047857;
 }
 
 .print-page {
