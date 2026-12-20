@@ -305,6 +305,8 @@ const PaperWorkspace = (() => {
     let grabOffset = 0;
     handle.onpointerdown = event => {
       if (event.button !== 0 || !event.isPrimary) return;
+      // Safari에서 경계선 드래그가 텍스트 선택으로도 시작되지 않도록 한다.
+      event.preventDefault();
       grabOffset = event.clientX - sidebar.getBoundingClientRect().right;
       handle.setPointerCapture(event.pointerId);
       layout.classList.add("resizing-menu");

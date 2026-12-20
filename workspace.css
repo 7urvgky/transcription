@@ -259,7 +259,11 @@
   }
   #sidebar-resize:hover, #sidebar-resize:focus-visible,
   .resizing-menu #sidebar-resize { background: #36548822; }
-  .resizing-menu { user-select: none; cursor: col-resize; }
+  #sidebar-resize, .resizing-menu, .resizing-menu * {
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    cursor: col-resize;
+  }
 }
 @media screen and (max-width: 1023px) {
   #sidebar-rail { order: -1; }
