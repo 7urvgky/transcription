@@ -2,8 +2,14 @@
 // =====================================================
 // Line Note 줄 노트 전용 렌더러
 // =====================================================
+function lineNoteMetrics() {
+  return AppState.orientation === "portrait"
+    ? { widthMm: 162, fontMm: 5.2, limit: 25 }
+    : { widthMm: 249, fontMm: 6.2, limit: 33 };
+}
+
 function createLineNote(optRows) {
-  const usableWidthMm = AppState.orientation === "portrait" ? 162 : 249;
+  const usableWidthMm = lineNoteMetrics().widthMm;
 
   const relativeContainer = document.createElement("div");
 

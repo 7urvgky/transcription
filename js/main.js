@@ -22,10 +22,17 @@ function escapeHTML(str) {
 // 디바운서
 function debounce(func, wait) {
   let timeout;
-  return function (...args) {
+  function schedule() {
     clearTimeout(timeout);
-    timeout = setTimeout(() => func.apply(this, args), wait);
+    timeout = setTimeout(schedule.flush, wait);
+  }
+  schedule.flush = () => {
+    if (timeout === undefined) return;
+    clearTimeout(timeout);
+    timeout = undefined;
+    func();
   };
+  return schedule;
 }
 
 // Hydrated 상태를 UI 뷰에 정적 매핑
@@ -60,13 +67,21 @@ function applyLoadedDataToUI() {
   document.getElementById("diamond-guide").checked = AppState.diamondGuide;
   document.getElementById("square-guide").checked = AppState.squareGuide;
 
+  for (const key of ["leftTriangleGuide", "topTriangleGuide", "diamondGuide", "squareGuide"]) {
+    const percent = Math.round(AppState[key + "Opacity"] * 100);
+    document.getElementById(key + "OpacitySlider").value = percent;
+    document.getElementById(key + "OpacityVal").textContent = percent + "%";
+  }
+  const size = Math.round((1 - AppState.squareGuideInset * 2) * 100);
+  document.getElementById("squareGuideSizeSlider").value = size;
+  document.getElementById("squareGuideSizeVal").textContent = size + "%";
   document.getElementById("cross-guides").checked = AppState.crossGuide;
   document.getElementById("pattern-guide").checked = AppState.patternGuide;
   document.getElementById("pattern-empty").checked = AppState.patternEmpty;
   document.getElementById("exclude-first-page").checked =
     !AppState.excludeFirstPage;
   document.getElementById("char-counter").textContent =
-    `${AppState.sourceText.length}자 입력됨`;
+    `${splitCharacters(AppState.sourceText).length}자 입력됨`;
   document.title = AppState.articleTitle
     ? AppState.articleTitle
     : "필사 용지 만들기";
@@ -118,6 +133,19 @@ function triggerResetConfirm() {
 // 렌더 및 저장 디바운서 연계
 const debouncedRender = debounce(renderPages, 200);
 const debouncedSave = debounce(saveToLocalStorage, 500);
+
+function preparePrint() {
+  const active = document.activeElement;
+  if (active?.isContentEditable) active.blur();
+  debouncedRender.flush();
+}
+
+function printDocument() {
+  preparePrint();
+  window.print();
+}
+
+window.addEventListener("beforeprint", preparePrint);
 
 function hexToRgba(hex, alpha = 0.35) {
   if (!hex) return `rgba(0, 0, 0, ${alpha})`;
@@ -729,6 +757,7 @@ function zoomIn() {
   AppState.previewZoomMode = "manual";
   updateZoomModeUI();
   adjustPreviewScale();
+  markStateChanged();
 }
 
 function zoomOut() {
@@ -742,12 +771,14 @@ function zoomOut() {
   AppState.previewZoomMode = "manual";
   updateZoomModeUI();
   adjustPreviewScale();
+  markStateChanged();
 }
 
 function setZoomMode(mode) {
   AppState.previewZoomMode = mode;
   updateZoomModeUI();
   adjustPreviewScale();
+  markStateChanged();
 }
 
 function updateZoomModeUI() {
@@ -811,6 +842,7 @@ function disableZoomInput(val) {
 
   updateZoomModeUI();
   adjustPreviewScale();
+  markStateChanged();
 }
 
 function enablePageInput(e) {
@@ -976,18 +1008,26 @@ async function initApp() {
   updatePageStyleSheet();
 
   if (document.fonts) {
-    await Promise.all([
-      document.fonts.load('400 16px "Noto Sans JP"'),
-      document.fonts.load('400 16px "Noto Serif JP"'),
-
-      document.fonts.load('400 16px "Noto Sans KR"'),
-      document.fonts.load('400 16px "Noto Serif KR"'),
+    // 특정 파일이 없더라도 대체 글꼴로 편집을 계속할 수 있다.
+    await Promise.allSettled([
+      document.fonts.load('400 16px "Noto Sans JP"', "日本"),
+      document.fonts.load('500 16px "Noto Serif JP"', "日本"),
+      document.fonts.load('400 16px "Noto Sans KR"', "한글"),
+      document.fonts.load('500 16px "Noto Serif KR"', "한글"),
       document.fonts.ready,
     ]);
   }
 
   renderPages();
+  if (document.fonts) {
+    await document.fonts.ready;
+    renderPages();
+  }
   initializeControllers();
+  // 추가 서체가 뒤늦게 로드되면 새 글자 폭으로 다시 배치한다.
+  document.fonts?.addEventListener("loadingdone", () => {
+    if (!document.activeElement?.isContentEditable) debouncedRender();
+  });
   cachePageDimensions();
   adjustPreviewScale();
 

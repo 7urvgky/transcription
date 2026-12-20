@@ -72,6 +72,9 @@ function isDefaultState() {
       DEFAULT_APP_STATE.customFooterEmptyText &&
     AppState.currentGridColor === DEFAULT_APP_STATE.currentGridColor &&
     isSameNumber(AppState.gridOpacity, DEFAULT_APP_STATE.gridOpacity) &&
+    AppState.previewZoomMode === DEFAULT_APP_STATE.previewZoomMode &&
+    AppState.previewZoomValue === DEFAULT_APP_STATE.previewZoomValue &&
+    AppState.crossGuide === DEFAULT_APP_STATE.crossGuide &&
     AppState.crossGuideColor === DEFAULT_APP_STATE.crossGuideColor &&
     isSameNumber(
       AppState.crossGuideOpacity,
@@ -118,6 +121,8 @@ function isDefaultState() {
 function saveToLocalStorage() {
   if (isDefaultState()) {
     localStorage.removeItem("manuscriptPaperData");
+    AppState.lastSavedTime = null;
+    updateAutoSaveStatus();
     return;
   }
 
@@ -128,6 +133,62 @@ function saveToLocalStorage() {
   updateAutoSaveStatus();
 }
 
+// 검증이 끝나기 전에는 편집 중인 상태를 변경하지 않는다.
+function readPaperSettings(data) {
+  if (!data || typeof data.sourceText !== "string") throw new Error("원문");
+  const options = {
+    orientation: ["portrait", "landscape"],
+    gridCols: ["10", "12", "14", "16", "18", "20", "22", "24", "25", "line"],
+    traceFontFamily: ["serif", "sans"],
+    previewZoomMode: ["page", "width", "manual"],
+    presetId: Object.keys(MANUSCRIPT_PRESETS),
+  };
+  const ranges = {
+    previewZoomValue: [30, 200], charYOffset: [-15, 15],
+    squareGuideInset: [0.025, 0.25], charScale: [0.01, 1],
+  };
+  function validate(key, value) {
+    const original = DEFAULT_APP_STATE[key];
+    if (original === null ? value !== null && typeof value !== "string"
+      : typeof value !== typeof original) throw new Error(key);
+    if (options[key] && !options[key].includes(value)) throw new Error(key);
+    if (key.endsWith("Color") && !/^#[0-9a-f]{6}$/i.test(value)) throw new Error(key);
+    if (typeof value === "number") {
+      const [min, max] = key.endsWith("Opacity") ? [0, 1] : ranges[key];
+      if (!Number.isFinite(value) || value < min || value > max) throw new Error(key);
+    }
+    return value;
+  }
+
+  const next = { ...DEFAULT_APP_STATE };
+  for (const key of Object.keys(next)) {
+    if (key !== "presetRestoreState" && Object.hasOwn(data, key)) {
+      next[key] = validate(key, data[key]);
+    }
+  }
+  if (next.presetMode !== (next.presetId !== "none")) throw new Error("프리셋");
+  if (next.presetMode) {
+    const preset = MANUSCRIPT_PRESETS[next.presetId];
+    if (next.orientation !== preset.orientation || next.gridCols !== String(preset.cols)) {
+      throw new Error("프리셋 용지");
+    }
+    const restore = data.presetRestoreState;
+    if (!restore || typeof restore !== "object") throw new Error("프리셋 복원");
+    next.presetRestoreState = {};
+    for (const key of ["gridCols", "orientation", "traditionalGrid", "hideStudentInfo",
+      "hideCharCount", "hideManuscriptHeader", "hidePageNumbers", "excludeFirstPage"]) {
+      next.presetRestoreState[key] = validate(key, restore[key]);
+    }
+    if (restore.gridCols === "25") throw new Error("프리셋 복원");
+    if (restore.sourceOnly === true) next.presetRestoreState.sourceOnly = true;
+  } else if (next.gridCols === "25") {
+    throw new Error("원고지 칸 수");
+  }
+  // 이전 버전에서 세 항목을 모두 해제했을 때의 출력 결과를 유지한다.
+  if (next.excludeFirstPage && !next.patternGuide && !next.patternEmpty) next.patternEmpty = true;
+  return next;
+}
+
 // 로컬 스토리지 안전 수신 및 수화(Hydration)
 function loadFromLocalStorage() {
   const saved = localStorage.getItem("manuscriptPaperData");
@@ -136,11 +197,8 @@ function loadFromLocalStorage() {
     const data = JSON.parse(saved);
     // 이전 버전에서는 비활성화된 점선 옵션이 false로 자동 저장됐다.
     if (!data.sourceDividerVersion) delete data.sourceColumnDivider;
-    Object.keys(data).forEach((key) => {
-      if (key in AppState) {
-        AppState[key] = data[key];
-      }
-    });
+    Object.assign(AppState, readPaperSettings(data));
+    if (typeof data.lastSavedTime === "string") AppState.lastSavedTime = data.lastSavedTime;
   } catch (err) {
     console.error("로컬 스토리지 파싱 에러:", err);
   }
@@ -185,6 +243,7 @@ async function exportSettings() {
 function importSettings(event) {
   const file = event.target.files[0];
   if (!file) return;
+  event.target.value = "";
 
   const reader = new FileReader();
   reader.onload = function (e) {
@@ -196,19 +255,17 @@ function importSettings(event) {
       return;
     }
 
-    if (typeof data !== "object" || data === null || !("sourceText" in data)) {
-      showCustomAlert(
-        "가져오기 실패",
-        "필사용지 설정 파일 규격에 일치하지 않습니다.",
-      );
+    try {
+      const next = readPaperSettings(data);
+      for (const key of ["studentName", "schoolName", "gradeInfo"]) {
+        if (next[key].length > 10) throw new Error("학생 정보는 항목별 최대 10자");
+      }
+      Object.assign(AppState, next);
+      document.getElementById("pages-container").replaceChildren();
+    } catch (error) {
+      showCustomAlert("가져오기 실패", `설정값을 확인해 주세요. (${error.message})`);
       return;
     }
-
-    Object.keys(data).forEach((key) => {
-      if (key in AppState) {
-        AppState[key] = data[key];
-      }
-    });
 
     applyLoadedDataToUI();
 
@@ -241,6 +298,10 @@ function importSettings(event) {
       false,
     );
 
+    setleftTriangleGuideColor(AppState.leftTriangleGuideColor, false);
+    setTopTriangleGuideColor(AppState.topTriangleGuideColor, false);
+    setDiamondGuideColor(AppState.diamondGuideColor, false);
+    setSquareGuideColor(AppState.squareGuideColor, false);
     updateGridOpacity(AppState.gridOpacity * 100);
     updateGuideOpacity(AppState.crossGuideOpacity * 100);
     updateCharYOffset(AppState.charYOffset);
@@ -249,5 +310,6 @@ function importSettings(event) {
     renderPages();
     refreshRenderedGridColors();
   };
+  reader.onerror = () => showCustomAlert("가져오기 실패", "설정 파일을 읽지 못했습니다.");
   reader.readAsText(file);
 }

@@ -7,16 +7,16 @@ function bindUIEvents() {
   // 이벤트 리스너 바인딩
   document.getElementById("source-text").addEventListener("input", (e) => {
     AppState.sourceText = e.target.value;
-    document.getElementById("char-counter").textContent =
-      `${AppState.sourceText.length}자 입력됨`;
+    const count = splitCharacters(AppState.sourceText).length;
+    document.getElementById("char-counter").textContent = `${count}자 입력됨`;
 
-    if (AppState.sourceText.length > 3000 && !window.hasShownLengthWarning) {
+    if (count > 3000 && !window.hasShownLengthWarning) {
       window.hasShownLengthWarning = true;
       showCustomAlert(
         "대용량 텍스트 안내",
         "원문이 3,000자를 초과했습니다. 원고지 페이지가 과도하게 늘어나면 실시간 렌더링이 다소 느려질 수 있으므로, 3,000자 이내로 나누어 제작하시는 것을 추천합니다.",
       );
-    } else if (AppState.sourceText.length <= 3000) {
+    } else if (count <= 3000) {
       window.hasShownLengthWarning = false;
     }
 
@@ -42,7 +42,7 @@ function bindUIEvents() {
       ? AppState.articleTitle
       : "필사 용지 만들기";
     updateHeaderAndTitle();
-
+    debouncedRender();
     markStateChanged();
   });
 
@@ -80,23 +80,21 @@ function bindUIEvents() {
     });
   });
 
-  document.getElementById("pattern-guide").addEventListener("change", (e) => {
-    AppState.patternGuide = e.target.checked;
-    markStateChanged();
-    renderPages();
-  });
-  document.getElementById("pattern-empty").addEventListener("change", (e) => {
-    AppState.patternEmpty = e.target.checked;
-    markStateChanged();
-    renderPages();
-  });
-  document
-    .getElementById("exclude-first-page")
-    .addEventListener("change", (e) => {
-      AppState.excludeFirstPage = !e.target.checked;
-      markStateChanged();
+  const outputs = ["exclude-first-page", "pattern-guide", "pattern-empty"]
+    .map(id => document.getElementById(id));
+  for (const checkbox of outputs) {
+    checkbox.addEventListener("change", () => {
+      if (!outputs.some(el => el.checked)) {
+        checkbox.checked = true;
+        showCustomAlert("출력 설정", "출력할 페이지를 한 가지 이상 선택해 주세요.");
+        return;
+      }
+      AppState.excludeFirstPage = !outputs[0].checked;
+      AppState.patternGuide = outputs[1].checked;
+      AppState.patternEmpty = outputs[2].checked;
       renderPages();
     });
+  }
   document
     .getElementById("hide-manuscript-header")
     .addEventListener("change", (e) => {
@@ -141,6 +139,7 @@ function bindUIEvents() {
       num = Math.max(30, Math.min(200, num));
       AppState.previewZoomValue = num;
       AppState.previewZoomMode = "manual";
+      markStateChanged();
       updateZoomModeUI();
       adjustPreviewScale();
     }
@@ -316,9 +315,11 @@ function bindDocumentEvents() {
 
       if (
         target.classList.contains("title-placeholder") ||
-        target.classList.contains("mini-header-center")
+        target.classList.contains("mini-header-center") ||
+        target.classList.contains("mini-header-left")
       ) {
         updateHeaderAndTitle();
+        debouncedRender();
       }
     },
     true,
@@ -348,7 +349,7 @@ function bindWindowEvents() {
   window.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "p") {
       e.preventDefault();
-      window.print();
+      printDocument();
     }
   });
 

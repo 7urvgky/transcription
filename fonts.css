@@ -1,0 +1,97 @@
+@font-face {
+  font-family: "Noto Sans JP";
+  font-weight: 300;
+  font-display: swap;
+  src: url("fonts/NotoSansJP-Light.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Noto Sans JP";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/NotoSansJP-Regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Noto Sans JP";
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/NotoSansJP-Medium.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Noto Sans JP";
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/NotoSansJP-Bold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Noto Sans KR";
+  font-weight: 300;
+  font-display: swap;
+  src: url("fonts/NotoSansKR-Light.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Noto Sans KR";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/NotoSansKR-Regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Noto Sans KR";
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/NotoSansKR-Medium.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Noto Sans KR";
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/NotoSansKR-Bold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Noto Serif JP";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/NotoSerifJP-Regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Noto Serif JP";
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/NotoSerifJP-Medium.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Noto Serif JP";
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/NotoSerifJP-Bold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Noto Serif KR";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/NotoSerifKR-Regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Noto Serif KR";
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/NotoSerifKR-Medium.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Noto Serif KR";
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/NotoSerifKR-Bold.ttf") format("truetype");
+}

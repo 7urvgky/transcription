@@ -4,35 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>필사 용지 만들기</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Noto Sans/Serif JP & KR -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+JP:wght@400;500;700&family=Noto+Serif+KR:wght@400;500;700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="stylesheet" href="utilities.css?v=0.122006" />
+    <link rel="stylesheet" href="fonts.css?v=0.122006" />
+    <!-- Version: 0.122006 -->
+    <link rel="stylesheet" href="style.css?v=0.122006" />
+    <script src="js/settings.js?v=0.122006"></script>
+    <script src="js/app-state.js?v=0.122006"></script>
+    <script src="js/persistence.js?v=0.122006"></script>
+    <script src="js/ui-controller.js?v=0.122006"></script>
 
-    <!-- Version: 0.122005 -->
-    <link rel="stylesheet" href="style.css?v=0.122005" />
-    <script src="js/settings.js?v=0.122005"></script>
-    <script src="js/app-state.js?v=0.122005"></script>
-    <script src="js/persistence.js?v=0.122005"></script>
-    <script src="js/ui-controller.js?v=0.122005"></script>
+    <script src="js/renderer.js?v=0.122006"></script>
+    <script src="js/grid-renderer.js?v=0.122006"></script>
 
-    <script src="js/renderer.js?v=0.122005"></script>
-    <script src="js/grid-renderer.js?v=0.122005"></script>
+    <script src="js/manuscript-engine.js?v=0.122006"></script>
+    <script src="js/source-page-engine.js?v=0.122006"></script>
 
-    <script src="js/manuscript-engine.js?v=0.122005"></script>
-    <script src="js/source-page-engine.js?v=0.122005"></script>
+    <script src="js/traditional-grid.js?v=0.122006"></script>
 
-    <script src="js/traditional-grid.js?v=0.122005"></script>
-
-    <script src="js/page-common.js?v=0.122005"></script>
-    <script src="js/source-page.js?v=0.122005"></script>
-    <script src="js/line-note-page.js?v=0.122005"></script>
-    <script src="js/grid-page-general.js?v=0.122005"></script>
-    <script src="js/preset.js?v=0.122005"></script>
-    <!-- Version: 0.122005 -->
+    <script src="js/page-common.js?v=0.122006"></script>
+    <script src="js/source-page.js?v=0.122006"></script>
+    <script src="js/line-note-page.js?v=0.122006"></script>
+    <script src="js/grid-page-general.js?v=0.122006"></script>
+    <script src="js/preset.js?v=0.122006"></script>
+    <!-- Version: 0.122006 -->
   </head>
   <body class="min-h-screen flex flex-col">
     <header
@@ -57,7 +51,7 @@
         <div>
           <h1 class="text-lg font-bold tracking-tight">필사 용지 만들기</h1>
           <div class="text-[10px] text-slate-400 font-medium tracking-wide">
-            Ver. 0.122005
+            Ver. 0.122006
           </div>
         </div>
       </div>
@@ -75,7 +69,7 @@
         <!-- 인쇄 및 PDF 저장 버튼 패널 -->
         <div class="p-6 pb-4 border-b border-slate-200 bg-white z-20 shrink-0">
           <button
-            onclick="window.print()"
+            onclick="printDocument()"
             class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-md flex items-center justify-center space-x-2 transition-all active:scale-[0.98]"
           >
             <svg
@@ -345,6 +339,7 @@
                   </option>
                   <option value="22">22칸</option>
                   <option value="24">24칸</option>
+                  <option value="25" hidden>25칸 (700자 프리셋)</option>
                   <option value="line">줄 노트 (가로줄만 표시)</option>
                 </select>
               </div>
@@ -977,7 +972,7 @@
                     step="1"
                     value="35"
                     class="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
-                    oninput="updateleftTriangleGuideOpacity(this.value)"
+                    id="leftTriangleGuideOpacitySlider" oninput="updateleftTriangleGuideOpacity(this.value)"
                   />
                 </div>
                 <span
@@ -1145,7 +1140,7 @@
                     step="1"
                     value="35"
                     class="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
-                    oninput="updateTopTriangleGuideOpacity(this.value)"
+                    id="topTriangleGuideOpacitySlider" oninput="updateTopTriangleGuideOpacity(this.value)"
                   />
                 </div>
                 <span
@@ -1304,7 +1299,7 @@
                     step="1"
                     value="35"
                     class="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
-                    oninput="updateDiamondGuideOpacity(this.value)"
+                    id="diamondGuideOpacitySlider" oninput="updateDiamondGuideOpacity(this.value)"
                   />
                   <span
                     class="block text-slate-500 font-semibold text-[11px] mt-5 mb-1.5"
@@ -1468,7 +1463,7 @@
                       step="1"
                       value="35"
                       class="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
-                      oninput="updateSquareGuideOpacity(this.value)"
+                      id="squareGuideOpacitySlider" oninput="updateSquareGuideOpacity(this.value)"
                     />
                     <div class="mt-2.5">
                       <div
@@ -1491,7 +1486,7 @@
                         step="1"
                         value="80"
                         class="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
-                        oninput="updateSquareGuideSize(this.value)"
+                        id="squareGuideSizeSlider" oninput="updateSquareGuideSize(this.value)"
                       />
                     </div>
                   </div>
@@ -1812,6 +1807,6 @@
       </div>
     </div>
 
-    <script src="js/main.js?v=0.122005"></script>
+    <script src="js/main.js?v=0.122006"></script>
   </body>
 </html>

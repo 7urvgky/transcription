@@ -84,7 +84,7 @@ SourcePageEngine.paginateSourceText = function (paragraphs) {
         }
 
         // 단을 넘는 문단은 들어가는 가장 긴 앞부분을 찾는다.
-        const chars = Array.from(text);
+        const chars = splitCharacters(text);
         let low = 0, high = chars.length;
         while (low + 1 < high) {
           const mid = Math.floor((low + high) / 2);
@@ -128,67 +128,57 @@ SourcePageEngine.paginateSourceText = function (paragraphs) {
 
 SourcePageEngine.splitTextForLineNote = function (text, maxNonSpace) {
   const lines = [];
-  const paragraphs = text.split("\n");
-  const isPunctuation = (c) =>
-    /[.,!?'\"“”‘’()\[\]{}<>~;:：；！？…·―—–]/.test(c);
-
-  paragraphs.forEach((p) => {
-    if (p.trim() === "") {
-      lines.push({ text: "", isFirstLine: false, isLastLineOfPara: true });
-      return;
-    }
-
-    let chars = Array.from(p);
-    let currentLineText = "";
-    let currentNonSpaceCount = 0;
-    let isFirstLine = true;
-
-    let i = 0;
-    while (i < chars.length) {
-      let char = chars[i];
-      let isSpace = char === " " || char === "\t" || char === "\r";
-
-      if (!isSpace && currentNonSpaceCount >= maxNonSpace) {
-        if (isPunctuation(char)) {
-          while (i < chars.length && isPunctuation(chars[i])) {
-            currentLineText += chars[i];
-            i++;
-          }
-        }
-
-        lines.push({
-          text: currentLineText,
-          isFirstLine: isFirstLine,
-          isLastLineOfPara: false,
-        });
-        currentLineText = "";
-        currentNonSpaceCount = 0;
-        isFirstLine = false;
-
-        if (
-          i < chars.length &&
-          (chars[i] === " " || chars[i] === "\t" || chars[i] === "\r")
-        ) {
-          i++;
-        }
+  const { widthMm, fontMm } = lineNoteMetrics();
+  const probe = document.createElement("div");
+  probe.className = "font-serif-fixed";
+  probe.style.cssText = `position:fixed;visibility:hidden;white-space:pre;
+    width:${widthMm - 4}mm;font-size:${fontMm}mm;left:-200vw;top:0`;
+  document.body.appendChild(probe);
+  const isPunctuation = c => /[.,!?'"“”‘’()\[\]{}<>~;:：；！？…·―—–]/.test(c);
+  try {
+    for (const paragraph of text.split("\n")) {
+      if (!paragraph.trim()) {
+        lines.push({ text: "", isFirstLine: false, isLastLineOfPara: true });
         continue;
       }
+      const chars = splitCharacters(paragraph);
+      let start = 0;
+      while (start < chars.length) {
+        let end = start, count = 0;
+        while (end < chars.length) {
+          if (!/\s/.test(chars[end])) {
+            if (count === maxNonSpace) break;
+            count++;
+          }
+          end++;
+        }
+        while (end < chars.length && isPunctuation(chars[end])) end++;
 
-      currentLineText += char;
-      if (!isSpace) {
-        currentNonSpaceCount++;
+        // 줄당 글자 수와 실제 폭을 모두 지킨다. 남은 글은 다음 줄에서 다시 계산한다.
+        probe.style.textIndent = start === 0 ? "1.2em" : "0";
+        const fits = stop => {
+          probe.textContent = chars.slice(start, stop).join("");
+          return probe.scrollWidth <= probe.clientWidth;
+        };
+        if (!fits(end)) {
+          let low = start + 1, high = end;
+          while (low + 1 < high) {
+            const mid = Math.floor((low + high) / 2);
+            if (fits(mid)) low = mid;
+            else high = mid;
+          }
+          end = low;
+        }
+        lines.push({
+          text: chars.slice(start, end).join(""),
+          isFirstLine: start === 0,
+          isLastLineOfPara: end === chars.length,
+        });
+        start = end;
       }
-      i++;
     }
-
-    if (currentLineText.length > 0 || isFirstLine) {
-      lines.push({
-        text: currentLineText,
-        isFirstLine: isFirstLine,
-        isLastLineOfPara: true,
-      });
-    }
-  });
-
-  return lines;
+    return lines;
+  } finally {
+    probe.remove();
+  }
 };

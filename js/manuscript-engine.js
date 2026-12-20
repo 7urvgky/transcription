@@ -88,6 +88,17 @@ function getPunctY(p) {
   return CENTER_Y;
 }
 
+// 결합 문자와 이모지 한 묶음을 한 글자로 처리한다.
+const graphemeSegmenter = typeof Intl.Segmenter === "function"
+  ? new Intl.Segmenter("ko", { granularity: "grapheme" }) : null;
+
+function splitCharacters(text) {
+  if (!graphemeSegmenter || !/[\u0300-\u036f\u1100-\u11ff\u200d\u3099\u309a\ufe00-\ufe0f\ud800-\udfff]/.test(text)) {
+    return Array.from(text);
+  }
+  return Array.from(graphemeSegmenter.segment(text), item => item.segment);
+}
+
 ManuscriptEngine.cachedParsedCells = null;
 ManuscriptEngine.lastParsedText = "";
 ManuscriptEngine.lastParsedCols = null;
@@ -104,7 +115,7 @@ ManuscriptEngine.parseTextToManuscriptCells = function (text, cols) {
   // 원고지 문자 종류
   // =====================================================
   const cells = [];
-  const isAlphanumeric = (c) => /[0-9a-zA-Z]/.test(c); // 숫자, 영문 판정
+  const isAlphanumeric = (c) => /^[0-9a-zA-Z]$/.test(c); // 숫자, 영문 판정
   const isUppercase = (c) => /[A-Z]/.test(c); // 영문 대문자 판정
   const isLowercase = (c) => /[a-z]/.test(c); // 영문 소문자 판정
   const isDigit = (c) => /[0-9]/.test(c); // 숫자 판정
@@ -164,10 +175,11 @@ ManuscriptEngine.parseTextToManuscriptCells = function (text, cols) {
 
     cells.push({ char: " ", isSpace: true, isParagraphStartSpace: true });
 
+    const characters = splitCharacters(pText);
     let charIdx = 0;
-    while (charIdx < pText.length) {
-      let char = pText[charIdx];
-      let nextChar = pText[charIdx + 1];
+    while (charIdx < characters.length) {
+      let char = characters[charIdx];
+      const nextChar = characters[charIdx + 1];
       let colIndex = cells.length % cols;
 
       const isAtRowEnd = colIndex === 0 && cells.length > 0;
@@ -270,7 +282,6 @@ ManuscriptEngine.parseTextToManuscriptCells = function (text, cols) {
       }
 
       if (isAlphanumeric(char)) {
-        const nextChar = pText[charIdx + 1];
 
         // 대문자 + 대문자
         if (isUppercase(char) && nextChar && isUppercase(nextChar)) {

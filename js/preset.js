@@ -157,6 +157,12 @@ function applyManuscriptPreset(presetId) {
   AppState.hideManuscriptHeader = false;
   AppState.hidePageNumbers = false;
   AppState.excludeFirstPage = true;
+  // 원문만 보고 있던 경우 프리셋을 적용하는 동안 따라 쓰기를 표시한다.
+  if (!AppState.patternGuide && !AppState.patternEmpty) {
+    AppState.presetRestoreState.sourceOnly = true;
+    AppState.patternGuide = true;
+    document.getElementById("pattern-guide").checked = true;
+  }
 
   setOrientation(preset.orientation);
   document.getElementById("grid-cols-select").value = String(preset.cols);
@@ -165,7 +171,7 @@ function applyManuscriptPreset(presetId) {
   document.getElementById("hide-char-count").checked = true;
   document.getElementById("hide-manuscript-header").checked = false;
   document.getElementById("hide-page-numbers").checked = false;
-  document.getElementById("exclude-first-page").checked = false;
+  document.getElementById("exclude-first-page").checked = !AppState.excludeFirstPage;
   syncPresetUI();
   markStateChanged();
   renderPages();
@@ -186,6 +192,11 @@ function disableManuscriptPreset() {
     AppState.hideManuscriptHeader = restore.hideManuscriptHeader;
     AppState.hidePageNumbers = restore.hidePageNumbers;
     AppState.excludeFirstPage = restore.excludeFirstPage;
+    if (restore.sourceOnly && !AppState.patternEmpty) AppState.patternGuide = false;
+    if (AppState.excludeFirstPage && !AppState.patternEmpty && !AppState.patternGuide) {
+      AppState.excludeFirstPage = false;
+    }
+    document.getElementById("pattern-guide").checked = AppState.patternGuide;
     setOrientation(restore.orientation);
   }
 

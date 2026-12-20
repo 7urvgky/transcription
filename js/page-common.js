@@ -187,7 +187,7 @@ function updateHeaderAndTitle() {
     }
   });
 
-  document.querySelectorAll(".title-placeholder").forEach((el) => {
+  document.querySelectorAll(".title-placeholder, .mini-header-center").forEach((el) => {
     el.textContent = AppState.articleTitle || "";
   });
 }

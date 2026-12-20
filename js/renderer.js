@@ -1,18 +1,8 @@
 "use strict";
 
-function calculatePageHash(pageCells, mode) {
-  let hash = 0;
-  for (let i = 0; i < pageCells.length; i++) {
-    const char = pageCells[i].char || "";
-    const squeezed = pageCells[i].squeezedPunct || "";
-    for (let j = 0; j < char.length; j++) {
-      hash = (hash * 31 + char.charCodeAt(j)) | 0;
-    }
-    for (let j = 0; j < squeezed.length; j++) {
-      hash = (hash * 31 + squeezed.charCodeAt(j)) | 0;
-    }
-  }
-  return mode + "_" + hash;
+// 빈칸과 문단 채움 칸을 포함해 셀 경계까지 비교한다.
+function gridPageKey(cells, mode) {
+  return mode === "empty" ? "empty" : JSON.stringify(cells);
 }
 
 function drawCellContent(cell, cellData, nextState, colsNum) {
@@ -137,12 +127,12 @@ function renderSourcePageContent(wrapper, spec) {
   wrapper.dataset.stateKey = key;
 }
 
-// 6. 비할당형 롤링 해시 기반 원고지 렌더러
+// 6. 원고지 렌더러
 function renderGridPageContent(wrapper, spec, cellsData, cellsPerPage) {
   const pageOffset = spec.pageIdx * cellsPerPage;
   const pageCells = cellsData.slice(pageOffset, pageOffset + cellsPerPage);
 
-  const pageContentHash = calculatePageHash(pageCells, spec.currentMode);
+  const pageContentHash = gridPageKey(pageCells, spec.currentMode);
 
   if (wrapper.dataset.pageContentState === pageContentHash) {
     return;
@@ -250,10 +240,7 @@ function renderLinePageContent(wrapper, spec, linesData, optRows) {
 
       textSpan.style.textIndent = lineObj.isFirstLine ? "1.2em" : "0";
 
-      const baseFontSizeMm = AppState.orientation === "portrait" ? 5.2 : 6.2;
-      const fontSizeNum = 12;
-      const adjustedFontSizeMm = baseFontSizeMm * (fontSizeNum / 12);
-      textSpan.style.fontSize = `${adjustedFontSizeMm}mm`;
+      textSpan.style.fontSize = `${lineNoteMetrics().fontMm}mm`;
       rowDiv.replaceChildren(textSpan);
     }
     rowDiv.dataset.lineState = nextState;
@@ -279,15 +266,7 @@ function renderPageContents(pageSpecs, currentLayoutSignature) {
     : parseInt(AppState.gridCols) * optRows;
 
   let cellsData = [];
-  let linesData = [];
-
-  if (isLineNote) {
-    const maxNonSpace = AppState.orientation === "portrait" ? 25 : 33;
-    linesData = SourcePageEngine.splitTextForLineNote(
-      AppState.sourceText,
-      maxNonSpace,
-    );
-  } else {
+  if (!isLineNote) {
     const colsNum = parseInt(AppState.gridCols);
     cellsData = ManuscriptEngine.parseTextToManuscriptCells(
       AppState.sourceText,
@@ -301,7 +280,7 @@ function renderPageContents(pageSpecs, currentLayoutSignature) {
     const sourceFrameState =
       spec.type === "source"
         ? `${spec.sIdx}_${spec.totalSourcePages}`
-        : "normal";
+        : `${spec.pageIdx}_${spec.totalGridPages}`;
 
     // 레이아웃 비틀림 감지 시 해당 단일 지면만 뼈대 복원
     if (
@@ -335,7 +314,7 @@ function renderPageContents(pageSpecs, currentLayoutSignature) {
     } else if (spec.type === "grid") {
       renderGridPageContent(wrapper, spec, cellsData, cellsPerPage);
     } else if (spec.type === "line") {
-      renderLinePageContent(wrapper, spec, linesData, optRows);
+      renderLinePageContent(wrapper, spec, spec.linesData, optRows);
     }
   }
 }
@@ -408,12 +387,10 @@ function buildPageSpecs() {
     : parseInt(AppState.gridCols) * optRows;
 
   let totalGridPages = 1;
+  let linesData;
   if (isLineNote) {
-    const maxNonSpace = AppState.orientation === "portrait" ? 25 : 33;
-
-    const linesData = SourcePageEngine.splitTextForLineNote(
-      AppState.sourceText,
-      maxNonSpace,
+    linesData = SourcePageEngine.splitTextForLineNote(
+      AppState.sourceText, lineNoteMetrics().limit,
     );
     totalGridPages = Math.ceil(linesData.length / optRows) || 1;
   } else {
@@ -428,7 +405,7 @@ function buildPageSpecs() {
   const renderingModes = [];
   if (AppState.patternGuide) renderingModes.push("guide");
   if (AppState.patternEmpty) renderingModes.push("empty");
-  if (renderingModes.length === 0) renderingModes.push("empty");
+  if (!renderingModes.length && !pageSpecs.length) renderingModes.push("empty");
 
   renderingModes.forEach((currentMode) => {
     for (let pageIdx = 0; pageIdx < totalGridPages; pageIdx++) {
@@ -436,6 +413,7 @@ function buildPageSpecs() {
         type: isLineNote ? "line" : "grid",
         pageIdx: pageIdx,
         totalGridPages: totalGridPages,
+        linesData,
         currentMode: currentMode,
       });
     }
@@ -455,6 +433,7 @@ function renderPages() {
     AppState.presetMode,
     AppState.presetId,
     AppState.traceFontFamily,
+    AppState.charScale,
     AppState.sourceColumnDivider,
     computedGridRows,
 
@@ -499,7 +478,6 @@ function renderPages() {
 
   // 단계 B: DOM 페이지 래퍼 보존 및 조율 (엘리먼트 풀 재사용 기법)
   adjustDOMWrappersPool(container, pageSpecs, currentLayoutSignature);
-  console.log("SIGNATURE", currentLayoutSignature);
 
   // 단계 C: 각 지면 서브 렌더러 분기 및 가상 렌더링 (데이터 바인딩 전담)
   renderPageContents(pageSpecs, currentLayoutSignature);
