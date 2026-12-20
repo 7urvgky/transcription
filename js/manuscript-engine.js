@@ -28,7 +28,7 @@ const QUOTE_Y = 45; // 따옴표 높이
 // =====================================================
 //원고지 마지막 칸에 문장 부호 같이 넣기
 // =====================================================
-const SQUEEZED_CHAR_X = 40; // 본문 글자 X 위치
+const SQUEEZED_CHAR_X = 36; // 본문 글자 X 위치
 const SQUEEZED_SINGLE_PUNCT_X = 85; // 문장부호 X 위치
 
 // =====================================================
@@ -49,10 +49,6 @@ const SINGLE_NORMAL_X = 50;
 const PERIOD_QUOTE_CHAR_X = 25;
 const PERIOD_QUOTE_PUNCT_X = 75;
 
-// periodOpeningQuote
-const PERIOD_OPENING_QUOTE_CHAR_X = 25;
-const PERIOD_OPENING_QUOTE_PUNCT_X = 75;
-
 // quoteFirst
 const QUOTE_FIRST_QUOTE_X = 25;
 const QUOTE_FIRST_SYMBOL_X = 75;
@@ -69,23 +65,101 @@ const DOUBLE_PUNCT_2_X = 70;
 // 문장부호 Y 좌표 계산
 // =====================================================
 
-function getPunctY(p) {
-  if (p === "." || p === ",") {
-    return PERIOD_Y;
-  }
+// 원문은 그대로 두고 부호의 역할을 판정할 때만 전각 표기를 통일한다.
+function markKey(char) {
+  if (char === "。") return ".";
+  if (char === "、") return ",";
+  if (/^[！-～]$/u.test(char)) return String.fromCharCode(char.charCodeAt(0) - 0xfee0);
+  return char;
+}
 
-  if (
-    p === "“" ||
-    p === "‘" ||
-    p === '"' ||
-    p === "'" ||
-    p === "”" ||
-    p === "’"
-  ) {
-    return QUOTE_Y;
-  }
+const openingBrackets = new Set("([{<「『〈《【〔〖");
+const closingBrackets = new Set(")]}>」』〉》】〕〗");
+const isPeriodOrComma = c => c === "." || c === ",";
+const isSymbol = c => c === "!" || c === "?";
+const isEndMark = c => isPeriodOrComma(c) || isSymbol(c);
+const isDigit = c => /^[0-9]$/.test(c);
+const isLatin = c => /^[A-Za-z]$/.test(c);
+const isUppercase = c => /^[A-Z]$/.test(c);
 
-  return CENTER_Y;
+function getPunctY(char) {
+  const key = markKey(char);
+  if (isPeriodOrComma(key)) return PERIOD_Y;
+  return /^[“‘”’"']$/.test(key) ? QUOTE_Y : CENTER_Y;
+}
+
+// 입력값을 고치지 않고, 줄이나 쪽을 나누기 전에 문단별로 표시용 글을 만든다.
+function displayQuotes(paragraph) {
+  if (!/["'＂＇]/.test(paragraph)) return paragraph;
+  const chars = Array.from(paragraph);
+  const pending = new Map();
+  for (let i = 0; i < chars.length; i++) {
+    const mark = chars[i];
+    if (!/["'＂＇]/.test(mark)) continue;
+    const single = markKey(mark) === "'";
+    const prev = chars[i - 1], next = chars[i + 1];
+    if (single && isLatin(prev) && isLatin(next)) {
+      chars[i] = "’";
+      continue;
+    }
+    const start = pending.get(mark);
+    const afterBoundary = !prev || /\s/.test(prev) || openingBrackets.has(markKey(prev));
+    const hasContent = next && !/\s/.test(next) && next !== mark;
+    // 따옴표로 감싼 숫자와 피트·인치 표시를 구분한다.
+    if (/[0-9０-９]/.test(prev) && (start === undefined ||
+        (single && /[0-9０-９]/.test(next)))) continue;
+    if (start !== undefined && !afterBoundary && i > start + 1) {
+      chars[start] = single ? "‘" : "“";
+      chars[i] = single ? "’" : "”";
+      pending.delete(mark);
+    } else if (hasContent && (afterBoundary || !isEndMark(markKey(next)))) {
+      pending.set(mark, i);
+    }
+  }
+  return chars.join("");
+}
+
+// 칸을 합치기 전에 문단 단위로 판단해야 줄 경계에서도 따옴표 방향이 유지된다.
+function manuscriptMarks(chars) {
+  const keys = chars.map(markKey);
+  const openQuotes = new Set();
+  return keys.map((key, i) => {
+    const prev = keys[i - 1], next = keys[i + 1];
+    let quote = "";
+    if (key === "’" && isLatin(prev) && isLatin(next)) quote = "apostrophe";
+    else if (key === "“" || key === "‘") quote = "open";
+    else if (key === "”" || key === "’") quote = "close";
+    else if (key === '"' || key === "'") {
+      if (key === "'" && isLatin(prev) && isLatin(next)) {
+        quote = "apostrophe";
+      } else if (/[0-9０-９]/.test(prev)) {
+        // 표시용 변환 뒤 숫자 옆에 남은 직선 부호는 단위로 보고 앞 숫자에 붙인다.
+        quote = "close";
+      } else if (openQuotes.has(key)) {
+        quote = "close";
+        openQuotes.delete(key);
+      } else if (!prev || /\s/.test(prev) || openingBrackets.has(prev) ||
+                 (next && !/\s/.test(next) && !closingBrackets.has(next) && !isEndMark(next))) {
+        quote = "open";
+        openQuotes.add(key);
+      } else {
+        quote = "close";
+      }
+    }
+    const opens = quote === "open" || openingBrackets.has(key);
+    const closes = quote === "close" || closingBrackets.has(key) || isEndMark(key);
+    return { key, quote, opens, closes };
+  });
+}
+
+function manuscriptPair(first, second) {
+  if (!second) return null;
+  const a = first.key, b = second.key;
+  if (isPeriodOrComma(a) && second.quote === "close") return "isPeriodQuoteCombo";
+  if (isSymbol(a) && second.quote === "close") return "isSymbolFirstCombo";
+  if (first.quote === "open" && isSymbol(b)) return "isQuoteFirstCombo";
+  if ((isSymbol(a) && isSymbol(b)) || (isPeriodOrComma(a) && a === b)) return "isDoublePunct";
+  return null;
 }
 
 // 결합 문자와 이모지 한 묶음을 한 글자로 처리한다.
@@ -115,217 +189,72 @@ ManuscriptEngine.parseTextToManuscriptCells = function (text, cols) {
   // 원고지 문자 종류
   // =====================================================
   const cells = [];
-  const isAlphanumeric = (c) => /^[0-9a-zA-Z]$/.test(c); // 숫자, 영문 판정
-  const isUppercase = (c) => /[A-Z]/.test(c); // 영문 대문자 판정
-  const isLowercase = (c) => /[a-z]/.test(c); // 영문 소문자 판정
-  const isDigit = (c) => /[0-9]/.test(c); // 숫자 판정
-  const isPunctuation = (c) => /[.,!?'"“”‘’()\[\]{}<>~;:：；！？]/.test(c); // 문장 부호 판정
-  const isPeriodOrComma = (c) => c === "." || c === ","; // 구두점(마침표, 쉼표) 판정
-  const isQuote = (c) => /[“‘”’"']/.test(c); // 따옴표 판정
-  const isSymbol = (c) => /[!?！？]/.test(c); // 느낌표, 물음표 판정
-  const isClosingMark = (c) => /[.,!?'"”’)\]}>]/.test(c); // 줄 첫 칸에 올 수 없는 닫는 문장부호. 앞줄 마지막 칸에 붙여 쓴다.
-  /*
-줄 끝 압축 테스트
+  const paragraphs = text.split(/\r\n?|\n/);
 
-다.
-다,
-다!
-다?
-다"
-다”
-다)
-다]
-다}
-
-다."
-다!”
-다?”
-다.)
-다.]
-다.}
-다,]
-다,}
-*/
-  const paragraphs = text.split("\n");
-
-  paragraphs.forEach((pText, pIdx) => {
-    if (pText.trim() === "" && pIdx > 0) {
-      const colIndex = cells.length % cols;
-      if (colIndex > 0) {
-        const fillCount = cols - colIndex;
-        for (let f = 0; f < fillCount; f++) {
-          cells.push({ char: "", isSpace: true, isParagraphFiller: true });
-        }
-      }
-      for (let f = 0; f < cols; f++) {
-        cells.push({ char: "", isSpace: true, isParagraphFiller: true });
-      }
-      return;
+  const fill = count => {
+    for (let i = 0; i < count; i++) {
+      cells.push({ char: "", isSpace: true, isParagraphFiller: true });
     }
+  };
 
-    if (pIdx > 0) {
-      const colIndex = cells.length % cols;
-      if (colIndex > 0) {
-        const fillCount = cols - colIndex;
-        for (let f = 0; f < fillCount; f++) {
-          cells.push({ char: "", isSpace: true, isParagraphFiller: true });
-        }
-      }
+  for (const paragraph of paragraphs) {
+    if (!paragraph.trim()) {
+      fill(cols);
+      continue;
     }
-
     cells.push({ char: " ", isSpace: true, isParagraphStartSpace: true });
+    const chars = splitCharacters(displayQuotes(paragraph));
+    const marks = manuscriptMarks(chars);
+    for (let i = 0; i < chars.length; i++) {
+      const char = chars[i], next = chars[i + 1];
+      const mark = marks[i];
+      const col = cells.length % cols;
+      const prev = cells[cells.length - 1];
 
-    const characters = splitCharacters(pText);
-    let charIdx = 0;
-    while (charIdx < characters.length) {
-      let char = characters[charIdx];
-      const nextChar = characters[charIdx + 1];
-      let colIndex = cells.length % cols;
-
-      const isAtRowEnd = colIndex === 0 && cells.length > 0;
-
-      // 마지막 칸에는 부호를 두 개까지만 담고, 세 번째부터는
-      // 다음 줄 첫 칸에서 일반 문장부호 조합 규칙을 적용한다.
-      if (isAtRowEnd && isClosingMark(char)) {
-        const last = cells[cells.length - 1];
-        const attached = last.squeezedPunct || "";
-        const count = (isPunctuation(last.char) ? 1 : 0) + attached.length;
-        if (!last.isParagraphFiller && count < 2) {
-          last.squeezedPunct = attached + char;
-          last.isSqueezed = true;
-          charIdx += 1;
+      // 줄 끝은 일반 조합과 별개로 처리한다. 이미 들어 있는 부호도 상한에 포함한다.
+      if (col === 0 && mark.closes && !prev.isSpace) {
+        const attached = prev.squeezedPunct || "";
+        const lastKey = markKey(prev.char);
+        const punctuation = (attached && !prev.isSqueezed) || isEndMark(lastKey) ||
+          closingBrackets.has(lastKey) || openingBrackets.has(lastKey) ||
+          prev.quote || /^[~:;]$/.test(lastKey);
+        if ((punctuation ? 1 : 0) + attached.length < 2) {
+          prev.squeezedPunct = attached + char;
+          prev.isSqueezed = true;
           continue;
         }
-      }
-
-      if (
-        isPeriodOrComma(char) &&
-        nextChar &&
-        (nextChar === "“" || nextChar === "‘")
-      ) {
-        cells.push({
-          char: char,
-          squeezedPunct: nextChar,
-          isPeriodOpeningQuoteCombo: true,
-        });
-        charIdx += 2;
-        continue;
-      }
-
-      if (
-        isPeriodOrComma(char) &&
-        nextChar &&
-        (nextChar === "”" ||
-          nextChar === "’" ||
-          nextChar === '"' ||
-          nextChar === "'")
-      ) {
-        cells.push({
-          char: char,
-          squeezedPunct: nextChar,
-          isPeriodQuoteCombo: true,
-        });
-        charIdx += 2;
-        continue;
-      }
-
-      if (isSymbol(char) && nextChar && isQuote(nextChar)) {
-        cells.push({
-          char: char,
-          squeezedPunct: nextChar,
-          isSymbolFirstCombo: true,
-        });
-        charIdx += 2;
-        continue;
-      }
-
-      if (isQuote(char) && nextChar && isSymbol(nextChar)) {
-        cells.push({
-          char: char,
-          squeezedPunct: nextChar,
-          isQuoteFirstCombo: true,
-        });
-        charIdx += 2;
-        continue;
-      }
-
-      if (isPunctuation(char) && nextChar && isPunctuation(nextChar)) {
-        cells.push({
-          char: char,
-          squeezedPunct: nextChar,
-          isDoublePunct: true,
-        });
-        charIdx += 2;
-        continue;
       }
 
       if (char === " ") {
-        if (colIndex === 0) {
-          charIdx++;
-          continue;
-        }
-        if (cells.length > 0) {
-          const prevCell = cells[cells.length - 1];
-          if (prevCell && (prevCell.char === "." || prevCell.char === ",")) {
-            if (prevCell.isPeriodQuoteCombo) {
-              cells.push({ char: " ", isSpace: true });
-              charIdx++;
-              continue;
-            }
-            charIdx++;
-            continue;
-          }
-        }
-        cells.push({ char: " ", isSpace: true });
-        charIdx++;
+        if (col === 0) continue;
+        if (isPeriodOrComma(markKey(prev.char)) && !prev.isPeriodQuoteCombo) continue;
+        cells.push({ char, isSpace: true });
         continue;
       }
 
-      if (isAlphanumeric(char)) {
-
-        // 대문자 + 대문자
-        if (isUppercase(char) && nextChar && isUppercase(nextChar)) {
-          cells.push({
-            char,
-            isAlphanumeric: true,
-          });
-
-          charIdx += 1;
-          continue;
-        }
-
-        // 소문자/숫자 조합은 2개씩
-        if (nextChar && isAlphanumeric(nextChar)) {
-          cells.push({
-            char: char + nextChar,
-            isAlphanumeric: true,
-          });
-
-          charIdx += 2;
-        } else {
-          cells.push({
-            char,
-            isAlphanumeric: true,
-          });
-
-          charIdx += 1;
-        }
-
-        continue;
+      // 연속된 여는 부호와 다음 글자가 들어갈 자리가 없으면 함께 다음 줄로 보낸다.
+      if (mark.opens && !marks[i - 1]?.opens && col > 0) {
+        let j = i + 1;
+        while (marks[j]?.opens) j++;
+        if (j < chars.length && j - i >= cols - col && j - i < cols) fill(cols - col);
       }
 
-      cells.push({ char: char });
-      charIdx++;
-    }
-
-    const endColIndex = cells.length % cols;
-    if (endColIndex > 0) {
-      const fillCount = cols - endColIndex;
-      for (let f = 0; f < fillCount; f++) {
-        cells.push({ char: "", isSpace: true, isParagraphFiller: true });
+      const combo = manuscriptPair(mark, marks[i + 1]);
+      if (combo) {
+        cells.push({ char, squeezedPunct: next, [combo]: true });
+        i++;
+      } else if (isDigit(char) || isLatin(char)) {
+        // 숫자와 단위는 분리한다. 영문 대문자끼리는 한 칸씩 쓴다.
+        const pair = isDigit(char) ? isDigit(next)
+          : isLatin(next) && !(isUppercase(char) && isUppercase(next));
+        cells.push({ char: pair ? char + next : char, isAlphanumeric: true });
+        if (pair) i++;
+      } else {
+        cells.push(mark.quote ? { char, quote: mark.quote } : { char });
       }
     }
-  });
+    fill((cols - cells.length % cols) % cols);
+  }
 
   ManuscriptEngine.lastParsedText = text;
   ManuscriptEngine.lastParsedCols = cols;
@@ -775,10 +704,6 @@ ManuscriptEngine.getCellType = function (cellData) {
     return "periodQuote";
   }
 
-  if (cellData.isPeriodOpeningQuoteCombo) {
-    return "periodOpeningQuote";
-  }
-
   if (cellData.isSymbolFirstCombo) {
     return "symbolFirst";
   }
@@ -860,57 +785,9 @@ ManuscriptEngine.getCellLayout = function (cellData) {
       ],
     };
   }
-  if (cellType === "periodOpeningQuote") {
-    return {
-      type: "periodOpeningQuote",
-
-      chars: [
-        {
-          text: cellData.char,
-          x: PERIOD_OPENING_QUOTE_CHAR_X,
-          y: PERIOD_Y,
-          fontSize: 100 * AppState.charScale,
-        },
-
-        {
-          text: cellData.squeezedPunct,
-          x: PERIOD_OPENING_QUOTE_PUNCT_X,
-          y: QUOTE_Y,
-          fontSize: 100 * AppState.charScale,
-        },
-      ],
-    };
-  }
   if (cellType === "doublePunct") {
-    let y1 = CENTER_Y;
-    let y2 = CENTER_Y;
-
-    const p1 = cellData.char;
-    const p2 = cellData.squeezedPunct;
-
-    if (p1 === "." || p1 === ",") {
-      y1 = PERIOD_Y;
-    }
-
-    if (p2 === "." || p2 === ",") {
-      y2 = PERIOD_Y;
-    }
-
-    if (p1 === '"' || p1 === "'" || p1 === "”" || p1 === "’") {
-      y1 = QUOTE_Y;
-    }
-
-    if (p2 === '"' || p2 === "'" || p2 === "”" || p2 === "’") {
-      y2 = QUOTE_Y;
-    }
-
-    if (p1 === "“" || p1 === "‘") {
-      y1 = QUOTE_Y;
-    }
-
-    if (p2 === "“" || p2 === "‘") {
-      y2 = QUOTE_Y;
-    }
+    const p1 = cellData.char, p2 = cellData.squeezedPunct;
+    const y1 = getPunctY(p1), y2 = getPunctY(p2);
 
     return {
       type: "doublePunct",
@@ -933,65 +810,28 @@ ManuscriptEngine.getCellLayout = function (cellData) {
     };
   }
   if (cellType === "squeezed") {
-    const puncts = Array.from(cellData.squeezedPunct || "");
-
-    // -------------------------------------------------
-    // 문장부호 1개
-    // -------------------------------------------------
-
-    if (puncts.length === 1) {
-      const p = puncts[0];
-
-      let punctX = SQUEEZED_SINGLE_PUNCT_X;
-      const punctY = getPunctY(p);
-
-      return {
-        type: "squeezedSingle",
-
-        chars: [
-          {
-            text: cellData.char,
-            x: SQUEEZED_CHAR_X,
-            y: CENTER_Y,
-            fontSize: 100 * AppState.charScale,
-          },
-
-          {
-            text: p,
-            x: punctX,
-            y: punctY,
-            fontSize: 100 * AppState.charScale,
-          },
-        ],
-      };
-    }
-
-    if (puncts.length >= 2) {
-      const chars = [
-        {
-          text: cellData.char,
-          x: 30,
-          y: CENTER_Y,
-          fontSize: 100 * AppState.charScale,
-        },
-      ];
-
-      puncts.forEach((p, idx) => {
-        chars.push({
-          text: p,
-          x: 65 + idx * 15,
-          y: getPunctY(p),
-          fontSize: 100 * AppState.charScale,
-        });
+    // 글자 높이는 유지하되 부호 수에 따라 가로 공간을 나눠 겹침을 막는다.
+    const puncts = Array.from(cellData.squeezedPunct);
+    const two = puncts.length === 2;
+    const chars = [{
+      text: cellData.char,
+      x: two ? 29 : SQUEEZED_CHAR_X,
+      y: CENTER_Y,
+      scaleX: (two ? 0.70 : 0.85) * (cellData.isAlphanumeric && cellData.char.length > 1 ? 0.8 : 1),
+      fontSize: 100 * AppState.charScale,
+    }];
+    puncts.forEach((text, index) => {
+      const key = markKey(text);
+      const wide = text !== key || closingBrackets.has(key);
+      chars.push({
+        text,
+        x: two ? 67 + index * 21 : SQUEEZED_SINGLE_PUNCT_X,
+        y: getPunctY(text),
+        scaleX: two ? (wide ? 0.48 : 0.58) : (wide ? 0.68 : 0.82),
+        fontSize: 100 * AppState.charScale,
       });
-
-      return {
-        type: "squeezedMulti",
-        chars,
-      };
-    }
-
-    return null;
+    });
+    return { type: two ? "squeezedMulti" : "squeezedSingle", chars };
   }
 
   return null;

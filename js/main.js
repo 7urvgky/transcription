@@ -571,6 +571,7 @@ function updatePageStyleSheet() {
 
 function appendLayoutTexts(svgHtml, layout) {
   layout.chars.forEach((item) => {
+    const scale = item.scaleX ?? (markKey(item.text) !== item.text ? 0.65 : 1);
     svgHtml += `
         <text
           x="${item.x}"
@@ -579,7 +580,7 @@ function appendLayoutTexts(svgHtml, layout) {
           dominant-baseline="central"
           font-size="${item.fontSize}"
           class="fill-current text-slate-800"
-          transform="translate(0, -2)">
+          transform="translate(${item.x * (1 - scale)}, -2) scale(${scale}, 1)">
           ${escapeHTML(item.text)}
         </text>
       `;

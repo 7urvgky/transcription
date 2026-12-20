@@ -1,0 +1,101 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const { runInNewContext } = require("node:vm");
+
+const code = readFileSync(join(__dirname, "../js/manuscript-engine.js"), "utf8");
+const engine = runInNewContext(code + "\nManuscriptEngine", { AppState: { charScale: 0.8 } });
+const parse = (s, width = 20) => engine.parseTextToManuscriptCells(s, width);
+const text = c => c.char + (c.squeezedPunct || "");
+const body = s => Array.from(parse(s)).filter(c => !c.isParagraphStartSpace && !c.isParagraphFiller).map(text);
+const widths = [10, 12, 14, 16, 18, 20, 22, 24, 25];
+
+test("숫자, 영문 단위와 한글 단위의 경계를 지킨다", () => {
+  assert.deepEqual(body("123cm"), ["12", "3", "cm"]);
+  assert.deepEqual(body("1A3kg"), ["1", "A", "3", "kg"]);
+  assert.deepEqual(body("2026년100%"), ["20", "26", "년", "10", "0", "%"]);
+  assert.deepEqual(body("3.14m"), ["3", ".", "14", "m"]);
+  assert.deepEqual(body("AI Hello"), ["A", "I", " ", "He", "ll", "o"]);
+});
+
+test("일반 칸에서 허용된 부호만 합친다", () => {
+  for (const pair of ["?!", "!?", "!!", "??", "..", ",,", ".”", ",’", "!”", "‘?", "！？", "。”"]) {
+    assert.deepEqual(body(pair), [pair]);
+  }
+  for (const pair of ["()", "[]", "{}", ":;", ".,", "“”", "（하）", "！「", "】）"]) {
+    assert.deepEqual(body(pair), Array.from(pair));
+  }
+});
+
+test("직선 따옴표의 열기, 닫기, 영문 아포스트로피를 구별한다", () => {
+  const roles = s => Array.from(parse(s)).filter(c => c.quote).map(c => c.quote);
+  assert.deepEqual(roles('그는 "사과"라고 했다'), ["open", "close"]);
+  assert.deepEqual(roles('"오늘은 \'봄\'이다"'), ["open", "open", "close", "close"]);
+  assert.deepEqual(roles("'don't'"), ["open", "apostrophe", "close"]);
+  assert.deepEqual(body('"좋아!"'), ["“", "좋", "아", "!”"]);
+});
+
+test("여는 부호를 뒤 글자와 함께 다음 줄로 이동한다", () => {
+  for (const n of widths) {
+    for (const open of ['"', "'", "(", "[", "{", "“", "‘", "（", "「", "『", "《", "＂", "【"]) {
+      const cells = parse("가".repeat(n - 2) + open + "나", n);
+      assert.ok(cells[n - 1].isParagraphFiller);
+      assert.equal(cells[n].char, open);
+      assert.equal(cells[n + 1].char, "나");
+    }
+    const cells = parse("가".repeat(n - 3) + "(“나”)", n);
+    assert.deepEqual(Array.from(cells.slice(n, n + 3), text), ["(", "“", "나"]);
+    const dialogue = parse("가".repeat(n - 1) + ' "나"', n);
+    assert.equal(text(dialogue[n - 1]), "가");
+    assert.equal(dialogue[n].quote, "open");
+  }
+});
+
+test("마지막 칸은 부호 두 개까지 허용하고 나머지를 다음 줄로 보낸다", () => {
+  for (const n of widths) {
+    for (const marks of ["!?”", "！？）", "。」！", ".)?", "!!?", '."!', "，］？"]) {
+      const cells = parse("가".repeat(n - 1) + marks, n);
+      assert.equal(text(cells[n - 1]), "가" + marks.slice(0, 2));
+      assert.equal(text(cells[n]), marks[2]);
+      assert.equal(engine.getCellLayout(cells[n - 1]).chars.map(c => c.text).join(""), text(cells[n - 1]));
+    }
+    const paired = parse("가".repeat(n - 2) + "?!.”", n);
+    assert.equal(text(paired[n - 1]), "?!");
+    assert.equal(text(paired[n]), ".”");
+  }
+});
+
+test("연속 공백, 문단 들여쓰기, 빈 줄과 결합 문자를 보존한다", () => {
+  assert.deepEqual(body("가   나"), ["가", " ", " ", " ", "나"]);
+  assert.deepEqual(body("가. 나, 다"), ["가", ".", "나", ",", "다"]);
+  assert.deepEqual(body("가.” 나"), ["가", ".”", " ", "나"]);
+  const p = parse("가\r\n\r\n나", 10);
+  assert.equal(p.length, 30);
+  assert.ok(p[20].isParagraphStartSpace);
+  assert.equal(p[21].char, "나");
+  assert.deepEqual(body("가👩‍💻"), ["가", "👩‍💻"]);
+});
+
+test("짝이 맞는 직선 따옴표만 표시용 곡선으로 변환한다", () => {
+  for (const [input, expected] of [
+    ['"오늘은 \'봄\'이다."', "“오늘은 ‘봄’이다.”"],
+    ["'don't'", "‘don’t’"], ["I'm here", "I’m here"],
+    ['그는"안녕"이라고', "그는“안녕”이라고"],
+    ['"12"와 "34"', '“12”와 “34”'],
+    ['12" 14" 5\'10"', '12" 14" 5\'10"'],
+    ['5\' 10" "인용"', '5\' 10" “인용”'],
+    ['＂전각＂', '“전각”'], ['“곡선” ‘유지’', '“곡선” ‘유지’'],
+    ['"시작만', '"시작만'], ['끝만"', '끝만"'],
+    ['"첫 줄\n다음 줄"', '"첫 줄다음 줄"'],
+    ['"미완성 "정상"', '"미완성 “정상”'],
+  ]) {
+    assert.equal(body(input).join(""), expected);
+  }
+  assert.equal(parse("가나다라마바사아5'10그", 10)[9].squeezedPunct, "'");
+  for (const width of widths) {
+    const s = '"' + "가".repeat(width * 3) + '!"';
+    const cells = parse(s, width);
+    assert.equal(cells.map(text).join("").trim(), "“" + "가".repeat(width * 3) + "!”");
+  }
+});

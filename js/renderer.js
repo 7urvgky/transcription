@@ -44,19 +44,19 @@ function drawCellContent(cell, cellData, nextState, colsNum) {
       let y = CENTER_Y;
 
       // 마침표, 쉼표
-      if (char === "." || char === ",") {
+      if (isPeriodOrComma(markKey(cellData.char))) {
         x = SINGLE_PERIOD_X;
         y = PERIOD_Y;
       }
 
       // 여는 따옴표
-      else if (char === "“" || char === "‘") {
+      else if (cellData.quote === "open") {
         x = SINGLE_OPEN_QUOTE_X;
         y = QUOTE_Y;
       }
 
       // 닫는 따옴표
-      else if (char === "”" || char === "’") {
+      else if (cellData.quote === "close") {
         x = SINGLE_CLOSE_QUOTE_X;
         y = QUOTE_Y;
       }
@@ -153,20 +153,10 @@ function renderGridPageContent(wrapper, spec, cellsData, cellsPerPage) {
       cellData.char &&
       cellData.char !== " "
     ) {
-      const isSpecialPunct =
-        cellData.isSqueezed ||
-        cellData.isPeriodQuoteCombo ||
-        cellData.isPeriodOpeningQuoteCombo ||
-        cellData.isSymbolFirstCombo ||
-        cellData.isQuoteFirstCombo ||
-        cellData.isDoublePunct ||
-        /[.,!?'"“‘”’]/.test(cellData.char);
-      nextState =
-        cellData.char +
-        "_" +
-        (isSpecialPunct ? "S" : "N") +
-        "_" +
-        (cellData.squeezedPunct || "");
+      const type = ManuscriptEngine.getCellType(cellData);
+      const special = type !== "normal" || cellData.quote || isEndMark(markKey(cellData.char));
+      nextState = cellData.char + (special ? "_S_" : "_N_") +
+        (cellData.squeezedPunct || "") + "_" + (cellData.quote || type);
     }
 
     if (cell.dataset.charState === nextState) continue;
@@ -367,7 +357,7 @@ function buildPageSpecs() {
 
   // A4 원문 읽기 지면
   if (!AppState.excludeFirstPage) {
-    const paragraphs = AppState.sourceText.split("\n");
+    const paragraphs = AppState.sourceText.split(/\r\n?|\n/);
     const sourcePages = SourcePageEngine.paginateSourceText(paragraphs);
     sourcePages.forEach((pageData, sIdx) => {
       pageSpecs.push({

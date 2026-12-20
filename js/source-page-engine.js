@@ -18,6 +18,7 @@ function sourceColumns(content) {
 function sourceParagraph(segment) {
   const p = document.createElement("p");
   p.style.margin = "0";
+  p.style.whiteSpace = "break-spaces";
   p.style.textIndent = segment.isContinued || !segment.text ? "0" : "1.5em";
   p.style.overflowWrap = "anywhere";
   p.textContent = segment.text || "\u00a0";
@@ -77,7 +78,7 @@ SourcePageEngine.paginateSourceText = function (paragraphs) {
     }
     nextColumn();
     for (const paragraph of paragraphs) {
-      let text = paragraph.trim();
+      let text = displayQuotes(paragraph);
       let isContinued = false;
       while (true) {
         const target = columns[column];
@@ -139,12 +140,12 @@ SourcePageEngine.splitTextForLineNote = function (text, maxNonSpace) {
   document.body.appendChild(probe);
   const isPunctuation = c => /[.,!?'"“”‘’()\[\]{}<>~;:：；！？…·―—–]/.test(c);
   try {
-    for (const paragraph of text.split("\n")) {
-      if (!paragraph.trim()) {
+    for (const paragraph of text.split(/\r\n?|\n/)) {
+      if (!paragraph) {
         lines.push({ text: "", isFirstLine: false, isLastLineOfPara: true });
         continue;
       }
-      const chars = splitCharacters(paragraph);
+      const chars = splitCharacters(displayQuotes(paragraph));
       let start = 0;
       while (start < chars.length) {
         let end = start, count = 0;
