@@ -430,7 +430,8 @@ body {
     align-items: flex-start;
   }
 
-  aside {
+  #main-layout-container > aside {
+    width: 380px;
     position: sticky;
     top: 0;
     height: calc(100vh - var(--visible-header-height, 0px));
@@ -503,4 +504,61 @@ body {
   min-height: 1.5em;
   letter-spacing: 0.12em;
   white-space: nowrap;
+}
+
+/* 브라우저의 기본 드래그 영역 위에 크기 조절 표시만 그린다. */
+.source-input-wrap {
+  position: relative;
+}
+
+#source-text {
+  display: block;
+  resize: vertical;
+  min-height: 6rem;
+  padding-bottom: 1.5rem;
+}
+
+#source-text::-webkit-resizer {
+  background: transparent;
+}
+
+.source-resize-grip {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 20px;
+  height: 20px;
+  color: #64748b;
+  pointer-events: none;
+}
+
+.source-input-wrap:focus-within .source-resize-grip,
+.source-input-wrap:hover .source-resize-grip {
+  color: #047857;
+}
+
+#source-resize-hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.grid-setting-row {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+#main-layout-container .grid-setting-row + .grid-setting-row {
+  margin-top: 12px;
+}
+
+.grid-setting-row select {
+  min-width: 0;
+  font-size: inherit;
+  padding-inline: 6px;
 }
