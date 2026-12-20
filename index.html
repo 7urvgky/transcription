@@ -5,37 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0f172a" />
     <meta name="apple-mobile-web-app-title" content="필사 용지" />
-    <link rel="manifest" href="./manifest.webmanifest?v=0.122010" />
+    <link rel="manifest" href="./manifest.webmanifest?v=0.122011" />
     <link rel="icon" href="icons/pen-icon-32.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="icons/pen-app.svg" sizes="any" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/pen-icon-180.png" />
-    <script defer src="js/pwa.js?v=0.122010"></script>
+    <script defer src="js/pwa.js?v=0.122011"></script>
     <title>필사 용지 만들기</title>
-    <link rel="stylesheet" href="utilities.css?v=0.122010" />
-    <link rel="stylesheet" href="fonts.css?v=0.122010" />
-    <!-- Version: 0.122010 -->
-    <link rel="stylesheet" href="workspace.css?v=0.122010" />
-    <script src="js/workspace.js?v=0.122010"></script>
-    <link rel="stylesheet" href="style.css?v=0.122010" />
-    <script src="js/settings.js?v=0.122010"></script>
-    <script src="js/app-state.js?v=0.122010"></script>
-    <script src="js/persistence.js?v=0.122010"></script>
-    <script src="js/ui-controller.js?v=0.122010"></script>
+    <link rel="stylesheet" href="utilities.css?v=0.122011" />
+    <link rel="stylesheet" href="fonts.css?v=0.122011" />
+    <!-- Version: 0.122011 -->
+    <link rel="stylesheet" href="workspace.css?v=0.122011" />
+    <script src="js/workspace.js?v=0.122011"></script>
+    <link rel="stylesheet" href="style.css?v=0.122011" />
+    <script src="js/settings.js?v=0.122011"></script>
+    <script src="js/app-state.js?v=0.122011"></script>
+    <script src="js/persistence.js?v=0.122011"></script>
+    <script src="js/ui-controller.js?v=0.122011"></script>
 
-    <script src="js/renderer.js?v=0.122010"></script>
-    <script src="js/grid-renderer.js?v=0.122010"></script>
+    <script src="js/renderer.js?v=0.122011"></script>
+    <script src="js/grid-renderer.js?v=0.122011"></script>
 
-    <script src="js/manuscript-engine.js?v=0.122010"></script>
-    <script src="js/source-page-engine.js?v=0.122010"></script>
+    <script src="js/manuscript-engine.js?v=0.122011"></script>
+    <script src="js/source-page-engine.js?v=0.122011"></script>
 
-    <script src="js/traditional-grid.js?v=0.122010"></script>
+    <script src="js/traditional-grid.js?v=0.122011"></script>
 
-    <script src="js/page-common.js?v=0.122010"></script>
-    <script src="js/source-page.js?v=0.122010"></script>
-    <script src="js/line-note-page.js?v=0.122010"></script>
-    <script src="js/grid-page-general.js?v=0.122010"></script>
-    <script src="js/preset.js?v=0.122010"></script>
-    <!-- Version: 0.122010 -->
+    <script src="js/page-common.js?v=0.122011"></script>
+    <script src="js/source-page.js?v=0.122011"></script>
+    <script src="js/line-note-page.js?v=0.122011"></script>
+    <script src="js/grid-page-general.js?v=0.122011"></script>
+    <script src="js/preset.js?v=0.122011"></script>
+    <!-- Version: 0.122011 -->
   </head>
   <body class="min-h-screen flex flex-col">
     <header
@@ -46,7 +46,7 @@
         <div>
           <h1 class="text-lg font-bold tracking-tight">필사 용지 만들기</h1>
           <div class="text-[10px] text-slate-400 font-medium tracking-wide">
-            Ver. 0.122010
+            Ver. 0.122011
           </div>
         </div>
       </div>
@@ -377,7 +377,7 @@
               </div>
 
               <details id="paper-extras" class="paper-extras">
-                <summary>글자 위치 · 원고지 색상 · 불투명도</summary>
+                <summary>글자 위치 · 농도 · 원고지 색상 · 불투명도</summary>
               <!-- 글자 상하 위치 미세 조정 -->
               <div class="pt-3 border-t border-slate-200/60">
                 <label
@@ -402,6 +402,15 @@
                   시스템 환경에 따라 원고지 안의 글자 높이가 맞지 않을 때
                   슬라이더로 올리거나 내리세요.
                 </p>
+              </div>
+
+              <div class="pt-3 border-t border-slate-200/60">
+                <div class="flex justify-between text-slate-700 font-bold mb-1 text-xs">
+                  <label for="trace-opacity">따라 쓰기 글자 농도</label>
+                  <output class="text-emerald-600" id="trace-percent" for="trace-opacity">70%</output>
+                </div>
+                <input type="range" min="0" max="100" step="1" value="70" id="trace-opacity"
+                  class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600" />
               </div>
 
               <!-- 원고지 및 점선 색상 팔레트 -->
@@ -574,7 +583,7 @@
               >가이드 설정</label
             >
             <div
-              class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-4"
+              class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2"
             >
               <!-- 세부 옵션 체크박스 4종 -->
               <label class="flex items-center cursor-pointer">
@@ -636,14 +645,10 @@
 
               <!-- 색상 / 불투명도 설정 접어 두기-->
               <details id="guide-extras">
-                <summary
-                  class="cursor-pointer ml-2.5 text-sm font-bold text-emerald-700 mt-7 mb-2"
-                >
-                  색상 / 불투명도 설정
-                </summary>
+                <summary>색상 / 불투명도 설정</summary>
                 <!-- 원고지 십자 점선 색-->
                 <span
-                  class="block text-slate-500 font-semibold text-[11px] mt-5 mb-1.5"
+                  class="block text-slate-500 font-semibold text-[11px] mb-1.5"
                   >십자 점선 색</span
                 >
                 <div class="flex flex-wrap gap-2 items-center">
@@ -1533,7 +1538,7 @@
                   />
                 </div>
                 <div class="col-span-2">
-                  <span class="block mb-1 font-semibold text-emerald-800"
+                  <span class="block mb-1 font-medium text-slate-500"
                     >학생 이름</span
                   >
                   <input
@@ -1541,7 +1546,7 @@
                     id="input-name"
                     maxlength="10"
                     value=""
-                    class="w-full p-2.5 border-2 border-emerald-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm font-bold bg-emerald-50/35"
+                    class="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
                     placeholder="학생 이름 (최대 10자)"
                   />
                 </div>
@@ -1555,7 +1560,7 @@
               >출력 설정</label
             >
             <div
-              class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3"
+              class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2"
             >
               <label class="flex items-center cursor-pointer">
                 <input
@@ -1579,6 +1584,12 @@
                   >따라 쓰기 페이지</span
                 >
               </label>
+              <div id="practice-options">
+                <label class="flex items-center cursor-pointer">
+                  <input type="checkbox" id="practice-rows" class="form-checkbox h-4 w-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500" />
+                  <span class="ml-2.5 text-xs text-slate-700 font-bold">한 줄 쓰고 한 줄 비우기</span>
+                </label>
+              </div>
               <label class="flex items-center cursor-pointer">
                 <input
                   type="checkbox"
@@ -1825,6 +1836,6 @@
       </div>
     </div>
 
-    <script src="js/main.js?v=0.122010"></script>
+    <script src="js/main.js?v=0.122011"></script>
   </body>
 </html>

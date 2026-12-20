@@ -99,3 +99,52 @@ test("짝이 맞는 직선 따옴표만 표시용 곡선으로 변환한다", ()
     assert.equal(cells.map(text).join("").trim(), "“" + "가".repeat(width * 3) + "!”");
   }
 });
+
+test("마침표 세 개는 한 칸이고 여섯 개는 두 칸이다", () => {
+  assert.deepEqual(body("가...나......다"), ["가", "...", "나", "...", "...", "다"]);
+  assert.deepEqual(body("… ……"), ["…", " ", "…", "…"]);
+  assert.deepEqual(body("．．．．．．"), ["．．．", "．．．"]);
+  assert.deepEqual(body("3.14, .."), ["3", ".", "14", ",", ".."]);
+  for (const width of widths) {
+    const cells = parse("가".repeat(width - 1) + "...", width);
+    assert.equal(text(cells[width - 1]), "가");
+    assert.equal(text(cells[width]), "...");
+    assert.ok(cells[width].ellipsis);
+  }
+});
+
+test("두 칸짜리 줄표와 줄임표는 다음 행으로 함께 이동한다", () => {
+  for (const width of widths) {
+    for (const mark of ["―", "—", "......", "……"]) {
+      const cells = parse("가".repeat(width - 2) + mark + "나", width);
+      assert.ok(cells[width - 1].isParagraphFiller);
+      assert.equal(text(cells[width]) + text(cells[width + 1]), mark);
+      assert.equal(text(cells[width + 2]), "나");
+      const nested = parse("가".repeat(width - 3) + "(" + mark + ")", width);
+      assert.equal(nested[width].bracket, "open");
+      assert.equal(nested[width + 3].bracket, "close");
+    }
+  }
+  assert.deepEqual(body("가-나–다"), ["가", "-", "나", "–", "다"]);
+});
+
+test("단독 부호와 한 칸에 묶인 부호가 같은 높이 기준을 쓴다", () => {
+  const { isGridMark, getPunctY } = runInNewContext(
+    code + "\n({ isGridMark, getPunctY })", { AppState: { charScale: 0.8 } },
+  );
+  for (const [marks, y] of [
+    ["“”‘’＂＇", 32], [":;：；·+-=×÷~!?()[]※★", 50], [".,。、", 74], ["_", 82],
+  ]) {
+    for (const mark of marks) {
+      assert.ok(isGridMark(mark), mark);
+      assert.equal(getPunctY(mark), y, mark);
+    }
+  }
+  for (const char of ["한", "12", "😀", "👩‍🏫"]) assert.equal(isGridMark(char), false);
+  for (const sample of ["“?", "!”", ".’", "가나다라마바사아자.”", "가나다라마바사아:!"]) {
+    const cell = parse(sample, 10).find(c => c.squeezedPunct);
+    for (const item of engine.getCellLayout(cell).chars) {
+      assert.equal(item.y, getPunctY(item.text), sample);
+    }
+  }
+});

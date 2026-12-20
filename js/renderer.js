@@ -5,7 +5,65 @@ function gridPageKey(cells, mode) {
   return mode === "empty" ? "empty" : JSON.stringify(cells);
 }
 
-function drawCellContent(cell, cellData, nextState, colsNum) {
+// 좌우 여백이 다른 전각 부호도 실제 획의 중심을 기준으로 칸 안에 맞춘다.
+const traceMetrics = new Map();
+const traceProbe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+
+// WebKit은 기준선 위에만 있는 획의 descent를 음수 대신 0으로 보고할 수 있다.
+// 이 경우에만 같은 글꼴로 그려 실제 획의 세로 중심을 측정한다.
+function traceInkMiddle(text, metrics) {
+  const middle = ((metrics.actualBoundingBoxAscent ?? 80) -
+    (metrics.actualBoundingBoxDescent ?? 10)) / 2;
+  if (metrics.actualBoundingBoxDescent !== 0 && metrics.actualBoundingBoxAscent !== 0) {
+    return middle;
+  }
+  const side = 150, baseline = 110;
+  traceProbe.clearRect(0, 0, side, side);
+  traceProbe.fillText(text, side / 2, baseline);
+  const pixels = traceProbe.getImageData(0, 0, side, side).data;
+  let first = 3, last = pixels.length - 1;
+  while (first <= last && pixels[first] < 64) first += 4;
+  while (last >= first && pixels[last] < 64) last -= 4;
+  if (first > last) return middle;
+  const rowBytes = side * 4;
+  return baseline - (Math.floor(first / rowBytes) + Math.floor(last / rowBytes) + 1) / 2;
+}
+
+function traceFit(text, size, limit, preferred = 1) {
+  const family = AppState.traceFontFamily === "sans" ? "Sans" : "Serif";
+  const key = family + text;
+  if (!traceMetrics.has(key)) {
+    traceProbe.font = `500 100px "Noto ${family} JP", "Noto ${family} KR"`;
+    traceProbe.textAlign = "center";
+    const m = traceProbe.measureText(text);
+    const left = m.actualBoundingBoxLeft ?? m.width / 2;
+    const right = m.actualBoundingBoxRight ?? m.width / 2;
+    if (traceMetrics.size >= 1024) traceMetrics.clear();
+    traceMetrics.set(key, { width: left + right, center: (right - left) / 2,
+      middle: traceInkMiddle(text, m) });
+  }
+  const metric = traceMetrics.get(key);
+  const scale = Math.min(preferred, limit / Math.max(1, metric.width * size / 100));
+  return { scale, baseline: metric.middle * size / 100, offset: metric.center * size / 100 * scale };
+}
+
+function appendLayoutTexts(svgHtml, layout) {
+  layout.chars.forEach((item, index) => {
+    const previous = layout.chars[index - 1];
+    const next = layout.chars[index + 1];
+    const limit = Math.min(2 * item.x, 2 * (100 - item.x),
+      previous ? item.x - previous.x : 100, next ? next.x - item.x : 100) - 3;
+    const width = index === 0 && layout.type.startsWith("squeezed")
+      ? (layout.chars.length === 3 ? 53 : 66) : limit;
+    const { scale, offset, baseline } = traceFit(item.text, item.fontSize, width, item.scaleX);
+    svgHtml += `<text x="0" y="${item.y + baseline}" text-anchor="middle"
+      font-size="${item.fontSize}" class="fill-current text-slate-800"
+      transform="translate(${item.x - offset}, 0) scale(${scale}, 1)">${escapeHTML(item.text)}</text>`;
+  });
+  return svgHtml;
+}
+
+function drawCellContent(cell, cellData, nextState, cellWidthMm) {
   // ============================================================
   // 특수 문장부호 여부 판정
   // ============================================================
@@ -13,6 +71,14 @@ function drawCellContent(cell, cellData, nextState, colsNum) {
   const isSpecialPunct = nextState.includes("_S_");
 
   const layout = ManuscriptEngine.getCellLayout(cellData);
+  if (cellData.longDash) {
+    cell.innerHTML = `<svg viewBox="0 0 200 100" aria-hidden="true"
+      class="absolute pointer-events-none text-slate-800"
+      style="width:200%;height:100%;left:0;top:0;z-index:10">
+      <g class="trace-text-node"><path d="M8 50H192" stroke="currentColor"
+        stroke-width="${5 * AppState.charScale}" /></g></svg>`;
+    return;
+  }
 
   // ============================================================
   // SVG 렌더링
@@ -30,7 +96,12 @@ function drawCellContent(cell, cellData, nextState, colsNum) {
     // layout 기반 렌더링
     // ============================================================
 
-    if (layout) {
+    if (cellData.ellipsis) {
+      const y = cellData.char === "…" ? CENTER_Y : PERIOD_Y;
+      for (const x of [24, 50, 76]) {
+        svgHtml += `<circle class="fill-current text-slate-800" cx="${x}" cy="${y}" r="${6 * AppState.charScale}"/>`;
+      }
+    } else if (layout) {
       svgHtml = appendLayoutTexts(svgHtml, layout);
     }
 
@@ -41,32 +112,34 @@ function drawCellContent(cell, cellData, nextState, colsNum) {
       const char = escapeHTML(cellData.char);
 
       let x = SINGLE_NORMAL_X;
-      let y = CENTER_Y;
+      const y = getPunctY(cellData.char);
+
+      if (cellData.bracket) {
+        x = cellData.bracket === "open" ? 70 : 30;
+      }
 
       // 마침표, 쉼표
       if (isPeriodOrComma(markKey(cellData.char))) {
         x = SINGLE_PERIOD_X;
-        y = PERIOD_Y;
       }
 
       // 여는 따옴표
       else if (cellData.quote === "open") {
         x = SINGLE_OPEN_QUOTE_X;
-        y = QUOTE_Y;
       }
 
       // 닫는 따옴표
       else if (cellData.quote === "close") {
         x = SINGLE_CLOSE_QUOTE_X;
-        y = QUOTE_Y;
       }
 
+      const size = (cellData.bracket ? 86 : 100) * AppState.charScale;
+      const { scale, offset, baseline } = traceFit(cellData.char, size, 2 * Math.min(x, 100 - x) - 8);
       svgHtml += `
-    <text x="${x}"
-          y="${y}"
-          dominant-baseline="central"
+    <text x="0" transform="translate(${x - offset}, 0) scale(${scale}, 1)"
+          y="${y + baseline}"
           text-anchor="middle"
-          font-size="${100 * AppState.charScale}"
+          font-size="${size}"
           class="fill-current text-slate-800">
       ${char}
     </text>
@@ -86,8 +159,7 @@ function drawCellContent(cell, cellData, nextState, colsNum) {
   // 일반 문자 렌더링
   // ============================================================
   else {
-    const cellWidthMm =
-      ManuscriptEngine.getUsableGridWidthMm(colsNum) / colsNum;
+
 
     const charSpan = document.createElement("span");
 
@@ -103,7 +175,9 @@ function drawCellContent(cell, cellData, nextState, colsNum) {
     charText.style.fontSize = `${cellWidthMm * AppState.charScale}mm`;
 
     /* 실제 문자만 위로 이동 */
-    charText.style.transform = "translateY(-4%)";
+    const scale = cellData.isAlphanumeric
+      ? traceFit(cellData.char, 100 * AppState.charScale, 88).scale : 1;
+    charText.style.transform = `translateY(-4%) scaleX(${scale})`;
 
     charSpan.appendChild(charText);
 
@@ -128,9 +202,8 @@ function renderSourcePageContent(wrapper, spec) {
 }
 
 // 6. 원고지 렌더러
-function renderGridPageContent(wrapper, spec, cellsData, cellsPerPage) {
-  const pageOffset = spec.pageIdx * cellsPerPage;
-  const pageCells = cellsData.slice(pageOffset, pageOffset + cellsPerPage);
+function renderGridPageContent(wrapper, spec, cellsPerPage) {
+  const pageCells = spec.rows;
 
   const pageContentHash = gridPageKey(pageCells, spec.currentMode);
 
@@ -142,6 +215,8 @@ function renderGridPageContent(wrapper, spec, cellsData, cellsPerPage) {
   const cells = wrapper.querySelectorAll(".grid-cell-guide");
   const colsNum = parseInt(AppState.gridCols);
 
+  const cellWidthMm = isPresetMode() ? getPresetGridMetrics().cellWidthMm
+    : ManuscriptEngine.getUsableGridWidthMm(colsNum) / colsNum;
   for (let c = 0; c < cellsPerPage; c++) {
     const cellData = pageCells[c] || { char: "" };
     const cell = cells[c];
@@ -154,7 +229,8 @@ function renderGridPageContent(wrapper, spec, cellsData, cellsPerPage) {
       cellData.char !== " "
     ) {
       const type = ManuscriptEngine.getCellType(cellData);
-      const special = type !== "normal" || cellData.quote || isEndMark(markKey(cellData.char));
+      const special = type !== "normal" || cellData.quote || cellData.bracket ||
+        cellData.ellipsis || isGridMark(cellData.char);
       nextState = cellData.char + (special ? "_S_" : "_N_") +
         (cellData.squeezedPunct || "") + "_" + (cellData.quote || type);
     }
@@ -164,38 +240,25 @@ function renderGridPageContent(wrapper, spec, cellsData, cellsPerPage) {
     if (nextState === "EMPTY") {
       cell.innerHTML = "";
     } else {
-      drawCellContent(cell, cellData, nextState, colsNum);
+      drawCellContent(cell, cellData, nextState, cellWidthMm);
     }
     cell.dataset.charState = nextState;
   }
 }
 
 // 7. 줄 노트 전용 렌더러
-function renderLinePageContent(wrapper, spec, linesData, optRows) {
-  const startLineIdx = spec.pageIdx * optRows;
-  const pageLines = linesData.slice(startLineIdx, startLineIdx + optRows);
-
-  let hash = 0;
-  pageLines.forEach((l) => {
-    const text = l.text || "";
-    for (let i = 0; i < text.length; i++) {
-      hash = (hash * 31 + text.charCodeAt(i)) | 0;
-    }
-    hash = (hash * 31 + (l.isFirstLine ? 1 : 0)) | 0;
-    hash = (hash * 31 + (l.isLastLineOfPara ? 1 : 0)) | 0;
-  });
-  const pageContentHash = spec.currentMode + "_" + hash;
+function renderLinePageContent(wrapper, spec, optRows) {
+  const pageContentHash = spec.currentMode + JSON.stringify(spec.rows);
 
   if (wrapper.dataset.pageContentState === pageContentHash) {
     return;
   }
   wrapper.dataset.pageContentState = pageContentHash;
 
-  const rowDivs = wrapper.querySelectorAll(".manuscript-grid-border > div");
+  const rowDivs = wrapper.querySelectorAll(".manuscript-grid-border > .manuscript-grid-border");
 
   for (let r = 0; r < optRows; r++) {
-    const lineIdx = startLineIdx + r;
-    const lineObj = linesData[lineIdx] || {
+    const lineObj = spec.rows[r] || {
       text: "",
       isFirstLine: false,
       isLastLineOfPara: true,
@@ -218,7 +281,7 @@ function renderLinePageContent(wrapper, spec, linesData, optRows) {
       const textSpan = document.createElement("div");
       textSpan.textContent = lineText;
       textSpan.className =
-        "font-serif-fixed text-slate-300 font-medium select-none absolute left-[2mm] right-[2mm] bottom-[1.8mm] leading-none pb-0 whitespace-pre line-note-text-span";
+        "trace-text-node text-slate-800 font-medium select-none absolute left-[2mm] right-[2mm] bottom-[1.8mm] leading-none pb-0 whitespace-pre line-note-text-span";
       textSpan.style.textAlign = "justify";
       textSpan.style.textJustify = "inter-character";
 
@@ -254,15 +317,6 @@ function renderPageContents(pageSpecs, currentLayoutSignature) {
   const cellsPerPage = isLineNote
     ? optRows
     : parseInt(AppState.gridCols) * optRows;
-
-  let cellsData = [];
-  if (!isLineNote) {
-    const colsNum = parseInt(AppState.gridCols);
-    cellsData = ManuscriptEngine.parseTextToManuscriptCells(
-      AppState.sourceText,
-      colsNum,
-    );
-  }
 
   for (let i = 0; i < pageSpecs.length; i++) {
     const spec = pageSpecs[i];
@@ -302,9 +356,9 @@ function renderPageContents(pageSpecs, currentLayoutSignature) {
     if (spec.type === "source") {
       renderSourcePageContent(wrapper, spec);
     } else if (spec.type === "grid") {
-      renderGridPageContent(wrapper, spec, cellsData, cellsPerPage);
+      renderGridPageContent(wrapper, spec, cellsPerPage);
     } else if (spec.type === "line") {
-      renderLinePageContent(wrapper, spec, spec.linesData, optRows);
+      renderLinePageContent(wrapper, spec, optRows);
     }
   }
 }
@@ -372,25 +426,10 @@ function buildPageSpecs() {
   // 원고지 및 줄노트 지면 계산
   const optRows = getActiveGridRows(AppState.gridCols);
   const isLineNote = AppState.gridCols === "line";
-  const cellsPerPage = isLineNote
-    ? optRows
-    : parseInt(AppState.gridCols) * optRows;
-
-  let totalGridPages = 1;
-  let linesData;
-  if (isLineNote) {
-    linesData = SourcePageEngine.splitTextForLineNote(
-      AppState.sourceText, lineNoteMetrics().limit,
-    );
-    totalGridPages = Math.ceil(linesData.length / optRows) || 1;
-  } else {
-    const colsNum = parseInt(AppState.gridCols);
-    const cellsData = ManuscriptEngine.parseTextToManuscriptCells(
-      AppState.sourceText,
-      colsNum,
-    );
-    totalGridPages = Math.ceil(cellsData.length / cellsPerPage) || 1;
-  }
+  const cols = isLineNote ? 1 : Number(AppState.gridCols);
+  const data = isLineNote
+    ? SourcePageEngine.splitTextForLineNote(AppState.sourceText, lineNoteMetrics().limit)
+    : ManuscriptEngine.parseTextToManuscriptCells(AppState.sourceText, cols);
 
   const renderingModes = [];
   if (AppState.patternGuide) renderingModes.push("guide");
@@ -398,12 +437,25 @@ function buildPageSpecs() {
   if (!renderingModes.length && !pageSpecs.length) renderingModes.push("empty");
 
   renderingModes.forEach((currentMode) => {
+    // 본보기와 연습 줄을 한 쌍으로 배치한다. 홀수 행의 마지막 줄은 사용하지 않는다.
+    const paired = currentMode === "guide" && AppState.practiceRows && optRows >= 2;
+    const perPage = cols * (paired ? Math.floor(optRows / 2) : optRows);
+    const totalGridPages = Math.ceil(data.length / perPage) || 1;
     for (let pageIdx = 0; pageIdx < totalGridPages; pageIdx++) {
+      const rows = [];
+      if (currentMode === "guide") {
+        const start = pageIdx * perPage;
+        const end = Math.min(start + perPage, data.length);
+        for (let i = start; i < end; i += cols) {
+          rows.push(...data.slice(i, i + cols));
+          if (paired) rows.length += cols;
+        }
+      }
       pageSpecs.push({
         type: isLineNote ? "line" : "grid",
-        pageIdx: pageIdx,
-        totalGridPages: totalGridPages,
-        linesData,
+        pageIdx,
+        totalGridPages,
+        rows,
         currentMode: currentMode,
       });
     }
@@ -414,6 +466,7 @@ function buildPageSpecs() {
 
 // 1. renderPages() 전체 조판 엔진 책임 분배 실행계획부
 function renderPages() {
+  syncPracticeOptions();
   const container = document.getElementById("pages-container");
   const computedGridRows = getActiveGridRows(AppState.gridCols);
   const currentLayoutSignature = [

@@ -22,8 +22,8 @@ ManuscriptEngine.getUsableGridWidthMm = function (colsNum) {
 
 // 원고지 중앙, 문장부호 Y 위치
 const CENTER_Y = 50;
-const PERIOD_Y = 43; // 마침표/쉼표 높이
-const QUOTE_Y = 45; // 따옴표 높이
+const PERIOD_Y = 74; // 마침표/쉼표 높이
+const QUOTE_Y = 32; // 따옴표 높이
 
 // =====================================================
 //원고지 마지막 칸에 문장 부호 같이 넣기
@@ -82,9 +82,19 @@ const isDigit = c => /^[0-9]$/.test(c);
 const isLatin = c => /^[A-Za-z]$/.test(c);
 const isUppercase = c => /^[A-Z]$/.test(c);
 
+// 한 글자짜리 문장부호·기호는 실제 획을 기준으로 정렬한다.
+// 이모지와 여러 문자로 합성한 글자는 브라우저의 조판을 유지한다.
+function isGridMark(char) {
+  return /^[\p{P}\p{S}]$/u.test(char) && !/\p{Emoji_Presentation}/u.test(char);
+}
+
 function getPunctY(char) {
   const key = markKey(char);
+  if (/^[「『]$/.test(key)) return 33;
+  if (/^[」』]$/.test(key)) return 67;
   if (isPeriodOrComma(key)) return PERIOD_Y;
+  if (key === "_") return 82;
+  if (/^[′″‴`´]$/.test(key)) return QUOTE_Y;
   return /^[“‘”’"']$/.test(key) ? QUOTE_Y : CENTER_Y;
 }
 
@@ -173,6 +183,29 @@ function splitCharacters(text) {
   return Array.from(graphemeSegmenter.segment(text), item => item.segment);
 }
 
+// 마침표 세 개는 원고지에서만 한 칸짜리 줄임표로 묶는다.
+function manuscriptUnits(paragraph) {
+  const chars = splitCharacters(displayQuotes(paragraph));
+  const units = [];
+  for (let i = 0; i < chars.length; i++) {
+    const char = chars[i];
+    if ((char === "." || char === "．") && chars[i + 1] === char && chars[i + 2] === char) {
+      units.push(char.repeat(3));
+      i += 2;
+    } else {
+      units.push(char);
+    }
+  }
+  return units;
+}
+
+const isEllipsis = c => c === "..." || c === "．．．" || c === "…";
+const isLongDash = c => c === "―" || c === "—";
+
+function unitWidth(char, next) {
+  return isLongDash(char) || (isEllipsis(char) && isEllipsis(next)) ? 2 : 1;
+}
+
 ManuscriptEngine.cachedParsedCells = null;
 ManuscriptEngine.lastParsedText = "";
 ManuscriptEngine.lastParsedCols = null;
@@ -203,7 +236,7 @@ ManuscriptEngine.parseTextToManuscriptCells = function (text, cols) {
       continue;
     }
     cells.push({ char: " ", isSpace: true, isParagraphStartSpace: true });
-    const chars = splitCharacters(displayQuotes(paragraph));
+    const chars = manuscriptUnits(paragraph);
     const marks = manuscriptMarks(chars);
     for (let i = 0; i < chars.length; i++) {
       const char = chars[i], next = chars[i + 1];
@@ -212,7 +245,7 @@ ManuscriptEngine.parseTextToManuscriptCells = function (text, cols) {
       const prev = cells[cells.length - 1];
 
       // 줄 끝은 일반 조합과 별개로 처리한다. 이미 들어 있는 부호도 상한에 포함한다.
-      if (col === 0 && mark.closes && !prev.isSpace) {
+      if (col === 0 && mark.closes && !prev.isSpace && !prev.ellipsis) {
         const attached = prev.squeezedPunct || "";
         const lastKey = markKey(prev.char);
         const punctuation = (attached && !prev.isSqueezed) || isEndMark(lastKey) ||
@@ -236,7 +269,21 @@ ManuscriptEngine.parseTextToManuscriptCells = function (text, cols) {
       if (mark.opens && !marks[i - 1]?.opens && col > 0) {
         let j = i + 1;
         while (marks[j]?.opens) j++;
-        if (j < chars.length && j - i >= cols - col && j - i < cols) fill(cols - col);
+        const needed = j - i + unitWidth(chars[j], chars[j + 1]);
+        if (needed > cols - col && needed <= cols) fill(cols - col);
+      }
+
+      // 긴 줄표와 여섯 점 줄임표를 줄이나 쪽 경계에서 나누지 않는다.
+      const width = unitWidth(char, next);
+      if (width === 2 && cells.length % cols === cols - 1) fill(1);
+      if (isLongDash(char)) {
+        cells.push({ char, longDash: true }, { char: "", isSpace: true, dashTail: true });
+        continue;
+      }
+      if (isEllipsis(char)) {
+        cells.push({ char, ellipsis: true });
+        if (width === 2) cells.push({ char: chars[++i], ellipsis: true });
+        continue;
       }
 
       const combo = manuscriptPair(mark, marks[i + 1]);
@@ -250,7 +297,11 @@ ManuscriptEngine.parseTextToManuscriptCells = function (text, cols) {
         cells.push({ char: pair ? char + next : char, isAlphanumeric: true });
         if (pair) i++;
       } else {
-        cells.push(mark.quote ? { char, quote: mark.quote } : { char });
+        const cell = { char };
+        if (mark.quote) cell.quote = mark.quote;
+        if (openingBrackets.has(mark.key)) cell.bracket = "open";
+        if (closingBrackets.has(mark.key)) cell.bracket = "close";
+        cells.push(cell);
       }
     }
     fill((cols - cells.length % cols) % cols);
@@ -816,7 +867,7 @@ ManuscriptEngine.getCellLayout = function (cellData) {
     const chars = [{
       text: cellData.char,
       x: two ? 29 : SQUEEZED_CHAR_X,
-      y: CENTER_Y,
+      y: getPunctY(cellData.char),
       scaleX: (two ? 0.70 : 0.85) * (cellData.isAlphanumeric && cellData.char.length > 1 ? 0.8 : 1),
       fontSize: 100 * AppState.charScale,
     }];

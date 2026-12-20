@@ -64,7 +64,7 @@ body {
   box-sizing: border-box;
 }
 
-/* 따라 쓰기 연한 글씨 투명도 고정 수치 반영 */
+/* 원고지와 줄 노트의 본보기 글자 농도 */
 .trace-text-node {
   opacity: var(--trace-opacity, 0.2) !important;
   font-family:

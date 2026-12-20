@@ -265,13 +265,17 @@ function bindDocumentEvents() {
 
     e.preventDefault();
     let text = (e.clipboardData || window.clipboardData).getData("text/plain");
-    text = text.replace(/\r\n/g, "\n");
+    text = text.replace(/\r\n?/g, "\n");
 
     if (target.id === "source-text") {
       text = text.replace(/\n{3,}/g, "\n\n");
       const start = target.selectionStart;
       const end = target.selectionEnd;
       const currentVal = target.value;
+      // 본문 끝에 붙일 때만 복사 과정에서 딸려 온 마지막 빈 줄을 정리한다.
+      if (end === currentVal.length && text.trim()) {
+        text = text.replace(/\n\s*$/u, "");
+      }
       target.value =
         currentVal.substring(0, start) + text + currentVal.substring(end);
       target.selectionStart = target.selectionEnd = start + text.length;

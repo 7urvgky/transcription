@@ -114,6 +114,8 @@ function isDefaultState() {
       AppState.squareGuideInset,
       DEFAULT_APP_STATE.squareGuideInset,
     ) &&
+    isSameNumber(AppState.traceOpacity, DEFAULT_APP_STATE.traceOpacity) &&
+    AppState.practiceRows === DEFAULT_APP_STATE.practiceRows &&
     isSameNumber(AppState.charScale, DEFAULT_APP_STATE.charScale) &&
     isSameNumber(AppState.charYOffset, DEFAULT_APP_STATE.charYOffset) &&
     AppState.patternGuide === DEFAULT_APP_STATE.patternGuide &&

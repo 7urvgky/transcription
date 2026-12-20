@@ -5,6 +5,8 @@ const DEFAULT_APP_STATE = {
 
   gridCols: SETTINGS.defaults.gridCols,
   charScale: SETTINGS.manuscript.charScale,
+  traceOpacity: SETTINGS.manuscript.traceOpacity,
+  practiceRows: false,
 
   hideStudentInfo: false,
   schoolName: SETTINGS.defaults.schoolName,
@@ -75,6 +77,8 @@ const AppState = {
 
   gridCols: DEFAULT_APP_STATE.gridCols,
   charScale: DEFAULT_APP_STATE.charScale,
+  traceOpacity: DEFAULT_APP_STATE.traceOpacity,
+  practiceRows: DEFAULT_APP_STATE.practiceRows,
 
   hideStudentInfo: DEFAULT_APP_STATE.hideStudentInfo,
   schoolName: DEFAULT_APP_STATE.schoolName,

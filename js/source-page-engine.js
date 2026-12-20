@@ -134,7 +134,7 @@ SourcePageEngine.splitTextForLineNote = function (text, maxNonSpace) {
   const lines = [];
   const { widthMm, fontMm } = lineNoteMetrics();
   const probe = document.createElement("div");
-  probe.className = "font-serif-fixed";
+  probe.className = "trace-text-node";
   probe.style.cssText = `position:fixed;visibility:hidden;white-space:pre;
     width:${widthMm - 4}mm;font-size:${fontMm}mm;left:-200vw;top:0`;
   document.body.appendChild(probe);

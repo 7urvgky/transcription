@@ -43,7 +43,46 @@ function syncReadingOptions() {
   document.getElementById("source-column-divider").closest("label").hidden = getSourceColumnCount() === 1;
 }
 
+function setupSliderDefaults() {
+  const defaults = DEFAULT_APP_STATE;
+  const values = {
+    charYOffsetSlider: defaults.charYOffset,
+    "trace-opacity": 70,
+    gridOpacitySlider: defaults.gridOpacity * 100,
+    guideOpacitySlider: defaults.crossGuideOpacity * 100,
+    leftTriangleGuideOpacitySlider: defaults.leftTriangleGuideOpacity * 100,
+    topTriangleGuideOpacitySlider: defaults.topTriangleGuideOpacity * 100,
+    diamondGuideOpacitySlider: defaults.diamondGuideOpacity * 100,
+    squareGuideOpacitySlider: defaults.squareGuideOpacity * 100,
+    squareGuideSizeSlider: (1 - defaults.squareGuideInset * 2) * 100,
+  };
+  for (const [id, value] of Object.entries(values)) {
+    const slider = document.getElementById(id);
+    slider.title = "손잡이를 더블클릭하면 기본값으로 돌아갑니다.";
+    slider.addEventListener("dblclick", event => {
+      event.preventDefault();
+      slider.value = value;
+      slider.dispatchEvent(new Event("input", { bubbles: true }));
+      slider.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+}
+
+function syncPracticeOptions() {
+  // 저장 파일에는 실제 불투명도를 유지하고, 게이지의 70%를 기존 농도에 맞춘다.
+  const opacity = AppState.traceOpacity;
+  const percent = Math.round(opacity <= 0.2
+    ? opacity * 70 / 0.2
+    : 70 + (opacity - 0.2) * 30 / 0.8);
+  document.getElementById("trace-opacity").value = percent;
+  document.getElementById("trace-percent").value = percent + "%";
+  document.getElementById("practice-rows").checked = AppState.practiceRows;
+  document.getElementById("practice-options").hidden = !AppState.patternGuide;
+  document.documentElement.style.setProperty("--trace-opacity", AppState.traceOpacity);
+}
+
 function applyLoadedDataToUI() {
+  syncPracticeOptions();
   syncReadingOptions();
   document.getElementById("source-text").value = AppState.sourceText;
   document.getElementById("hide-input-title").checked = AppState.hideInputTitle;
@@ -569,25 +608,6 @@ function updatePageStyleSheet() {
   }
 }
 
-function appendLayoutTexts(svgHtml, layout) {
-  layout.chars.forEach((item) => {
-    const scale = item.scaleX ?? (markKey(item.text) !== item.text ? 0.65 : 1);
-    svgHtml += `
-        <text
-          x="${item.x}"
-          y="${item.y}"
-          text-anchor="middle"
-          dominant-baseline="central"
-          font-size="${item.fontSize}"
-          class="fill-current text-slate-800"
-          transform="translate(${item.x * (1 - scale)}, -2) scale(${scale}, 1)">
-          ${escapeHTML(item.text)}
-        </text>
-      `;
-  });
-  return svgHtml;
-}
-
 // IntersectionObserver를 통한 쪽 감지 스캐너
 let pageObserver = null;
 function setupIntersectionObserver() {
@@ -959,7 +979,7 @@ async function initApp() {
   document.getElementById("trace-font-family").addEventListener("change", (event) => {
     AppState.traceFontFamily = event.target.value === "sans" ? "sans" : "serif";
     document.documentElement.classList.toggle("trace-font-sans", AppState.traceFontFamily === "sans");
-    markStateChanged();
+    renderPages();
   });
 
   const presetGridColors = [
@@ -981,10 +1001,19 @@ async function initApp() {
     "--guide-display",
     AppState.crossGuide ? "none" : "block",
   );
-  document.documentElement.style.setProperty(
-    "--trace-opacity",
-    SETTINGS.manuscript.traceOpacity,
-  );
+  setupSliderDefaults();
+  document.getElementById("trace-opacity").addEventListener("input", e => {
+    const percent = Number(e.target.value);
+    AppState.traceOpacity = percent <= 70
+      ? percent / 70 * 0.2
+      : 0.2 + (percent - 70) / 30 * 0.8;
+    syncPracticeOptions();
+    markStateChanged();
+  });
+  document.getElementById("practice-rows").addEventListener("change", e => {
+    AppState.practiceRows = e.target.checked;
+    renderPages();
+  });
 
   document
     .getElementById("lefttriangle-guide")
@@ -1048,8 +1077,10 @@ async function initApp() {
     // 특정 파일이 없더라도 대체 글꼴로 편집을 계속할 수 있다.
     await Promise.allSettled([
       document.fonts.load('400 16px "Noto Sans JP"', "日本"),
+      document.fonts.load('500 16px "Noto Sans JP"', "日本"),
       document.fonts.load('500 16px "Noto Serif JP"', "日本"),
       document.fonts.load('400 16px "Noto Sans KR"', "한글"),
+      document.fonts.load('500 16px "Noto Sans KR"', "한글"),
       document.fonts.load('500 16px "Noto Serif KR"', "한글"),
       document.fonts.ready,
     ]);
