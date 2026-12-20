@@ -160,7 +160,32 @@ body {
   pointer-events: none;
 }
 
+#preset-menu-button.preset-active,
+#preset-menu .preset-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#preset-menu .preset-details {
+  color: #9ca3af;
+}
+
+.preset-paper-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: #047857;
+}
+
+#preset-menu-button .preset-paper-icon {
+  width: 17px;
+  height: 17px;
+  color: currentColor;
+}
+
 .preset-option[data-selected="true"]::after {
+  margin-left: auto;
   content: "✓";
   float: right;
   color: #b91c1c;

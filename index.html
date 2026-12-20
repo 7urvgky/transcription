@@ -4,29 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>필사 용지 만들기</title>
-    <link rel="stylesheet" href="utilities.css?v=0.122006" />
-    <link rel="stylesheet" href="fonts.css?v=0.122006" />
-    <!-- Version: 0.122006 -->
-    <link rel="stylesheet" href="style.css?v=0.122006" />
-    <script src="js/settings.js?v=0.122006"></script>
-    <script src="js/app-state.js?v=0.122006"></script>
-    <script src="js/persistence.js?v=0.122006"></script>
-    <script src="js/ui-controller.js?v=0.122006"></script>
+    <link rel="stylesheet" href="utilities.css?v=0.122007" />
+    <link rel="stylesheet" href="fonts.css?v=0.122007" />
+    <!-- Version: 0.122007 -->
+    <link rel="stylesheet" href="style.css?v=0.122007" />
+    <script src="js/settings.js?v=0.122007"></script>
+    <script src="js/app-state.js?v=0.122007"></script>
+    <script src="js/persistence.js?v=0.122007"></script>
+    <script src="js/ui-controller.js?v=0.122007"></script>
 
-    <script src="js/renderer.js?v=0.122006"></script>
-    <script src="js/grid-renderer.js?v=0.122006"></script>
+    <script src="js/renderer.js?v=0.122007"></script>
+    <script src="js/grid-renderer.js?v=0.122007"></script>
 
-    <script src="js/manuscript-engine.js?v=0.122006"></script>
-    <script src="js/source-page-engine.js?v=0.122006"></script>
+    <script src="js/manuscript-engine.js?v=0.122007"></script>
+    <script src="js/source-page-engine.js?v=0.122007"></script>
 
-    <script src="js/traditional-grid.js?v=0.122006"></script>
+    <script src="js/traditional-grid.js?v=0.122007"></script>
 
-    <script src="js/page-common.js?v=0.122006"></script>
-    <script src="js/source-page.js?v=0.122006"></script>
-    <script src="js/line-note-page.js?v=0.122006"></script>
-    <script src="js/grid-page-general.js?v=0.122006"></script>
-    <script src="js/preset.js?v=0.122006"></script>
-    <!-- Version: 0.122006 -->
+    <script src="js/page-common.js?v=0.122007"></script>
+    <script src="js/source-page.js?v=0.122007"></script>
+    <script src="js/line-note-page.js?v=0.122007"></script>
+    <script src="js/grid-page-general.js?v=0.122007"></script>
+    <script src="js/preset.js?v=0.122007"></script>
+    <!-- Version: 0.122007 -->
   </head>
   <body class="min-h-screen flex flex-col">
     <header
@@ -51,7 +51,7 @@
         <div>
           <h1 class="text-lg font-bold tracking-tight">필사 용지 만들기</h1>
           <div class="text-[10px] text-slate-400 font-medium tracking-wide">
-            Ver. 0.122006
+            Ver. 0.122007
           </div>
         </div>
       </div>
@@ -228,77 +228,59 @@
                     class="preset-option block w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-emerald-50"
                     data-preset-id="none"
                   >
-                    <span
-                      aria-hidden="true"
-                      class="inline-block w-5 text-rose-600 font-bold"
-                      >↺</span
-                    >프리셋 해제
+                    <svg
+                      aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+                      fill="none" stroke="currentColor" stroke-width="1.7"
+                      stroke-linecap="round" stroke-linejoin="round"
+                      class="shrink-0 text-rose-600"
+                    >
+                      <path d="M3 4v5h5"/>
+                      <path d="M3.5 9a9 9 0 1 1 .3 6.7"/>
+                      <path d="m9.8 9.8 4.4 4.4m0-4.4-4.4 4.4"/>
+                    </svg>
+                    프리셋 해제
                   </button>
                   <button
                     type="button"
                     class="preset-option block w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-emerald-50"
                     data-preset-id="landscape-60"
                   >
-                    <span
-                      aria-hidden="true"
-                      class="inline-block w-5 text-emerald-700"
-                      >▭</span
-                    >60자 (6줄 × 10칸)
+                    60자 (6줄 × 10칸)
                   </button>
                   <button
                     type="button"
                     class="preset-option block w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-emerald-50"
                     data-preset-id="portrait-130"
                   >
-                    <span
-                      aria-hidden="true"
-                      class="inline-block w-5 text-emerald-700"
-                      >▯</span
-                    >130자 (13줄 × 10칸)
+                    130자 (13줄 × 10칸)
                   </button>
                   <button
                     type="button"
                     class="preset-option block w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-emerald-50"
                     data-preset-id="landscape-200"
                   >
-                    <span
-                      aria-hidden="true"
-                      class="inline-block w-5 text-emerald-700"
-                      >▭</span
-                    >200자 (10줄 × 20칸)
+                    200자 (10줄 × 20칸)
                   </button>
                   <button
                     type="button"
                     class="preset-option block w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-emerald-50"
                     data-preset-id="portrait-400"
                   >
-                    <span
-                      aria-hidden="true"
-                      class="inline-block w-5 text-emerald-700"
-                      >▯</span
-                    >400자 (20줄 × 20칸)
+                    400자 (20줄 × 20칸)
                   </button>
                   <button
                     type="button"
                     class="preset-option block w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-emerald-50"
                     data-preset-id="portrait-500"
                   >
-                    <span
-                      aria-hidden="true"
-                      class="inline-block w-5 text-emerald-700"
-                      >▯</span
-                    >500자 (25줄 × 20칸)
+                    500자 (25줄 × 20칸)
                   </button>
                   <button
                     type="button"
                     class="preset-option block w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-emerald-50"
                     data-preset-id="portrait-700"
                   >
-                    <span
-                      aria-hidden="true"
-                      class="inline-block w-5 text-emerald-700"
-                      >▯</span
-                    >700자 (28줄 × 25칸)
+                    700자 (28줄 × 25칸)
                   </button>
                 </div>
               </div>
@@ -1807,6 +1789,6 @@
       </div>
     </div>
 
-    <script src="js/main.js?v=0.122006"></script>
+    <script src="js/main.js?v=0.122007"></script>
   </body>
 </html>

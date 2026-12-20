@@ -92,6 +92,36 @@ function getPresetGridMetrics() {
   };
 }
 
+// 접힌 모서리와 본문 선은 종이 방향과 관계없이 위쪽을 향한다.
+function presetPaperIcon(orientation) {
+  const wide = orientation === "landscape";
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("class", "preset-paper-icon");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  const outline = wide
+    ? "M4 5H17L22 10V17Q22 19 20 19H4Q2 19 2 17V7Q2 5 4 5Z"
+    : "M7 2H14L19 7V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2Z";
+  const fold = wide ? "M17 5V10H22" : "M14 2V7H19";
+  const lines = wide ? "M6 10H13M6 14H17" : "M9 11H15M9 15H13";
+  icon.innerHTML = `
+    <g stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+      <path d="${outline}" fill="currentColor" fill-opacity=".08"/>
+      <path d="${fold}" fill="currentColor" fill-opacity=".22"/>
+      <path d="${lines}" fill="none"/>
+    </g>`;
+  return icon;
+}
+
+function presetSizeLabel({ rows, cols }) {
+  const label = document.createElement("span");
+  const details = document.createElement("span");
+  details.className = "preset-details";
+  details.textContent = `(${rows}줄 × ${cols}칸)`;
+  label.append(`${rows * cols}자 `, details);
+  return label;
+}
+
 function syncPresetUI() {
   const active = isPresetMode();
   const button = document.getElementById("preset-menu-button");
@@ -102,16 +132,23 @@ function syncPresetUI() {
 
   if (button) {
     const preset = getActiveManuscriptPreset();
-    const pageShape = preset.orientation === "landscape" ? "▭" : "▯";
-    button.textContent = active
-      ? `${pageShape} ${preset.rows * preset.cols}자 (${preset.rows}줄 × ${preset.cols}칸)`
-      : "PRESET";
+    if (active) {
+      button.replaceChildren(presetPaperIcon(preset.orientation), presetSizeLabel(preset));
+    } else {
+      button.textContent = "PRESET";
+    }
+    button.setAttribute("aria-label", active ? preset.name : "프리셋 선택");
     button.classList.toggle("preset-active", active);
     button.classList.toggle("border-slate-300", !active);
     button.classList.toggle("bg-white", !active);
     button.classList.toggle("text-slate-600", !active);
   }
   document.querySelectorAll(".preset-option").forEach((option) => {
+    const preset = MANUSCRIPT_PRESETS[option.dataset.presetId];
+    if (preset.orientation && !option.querySelector(".preset-paper-icon")) {
+      option.replaceChildren(presetPaperIcon(preset.orientation), presetSizeLabel(preset));
+      option.setAttribute("aria-label", preset.name);
+    }
     const selected = active && option.dataset.presetId === AppState.presetId;
     option.classList.toggle("bg-slate-100", selected);
     option.classList.toggle("font-black", selected);
@@ -328,7 +365,7 @@ function bindPresetUI() {
     if (
       !menu.classList.contains("hidden") &&
       !menu.contains(event.target) &&
-      event.target !== menuButton
+      !menuButton.contains(event.target)
     ) {
       menu.classList.add("hidden");
     }
