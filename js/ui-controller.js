@@ -64,6 +64,10 @@ function bindUIEvents() {
 
   ["input-school", "input-grade", "input-name"].forEach((id) => {
     document.getElementById(id).addEventListener("input", (e) => {
+      if (e.target.value.length > e.target.maxLength) {
+        if (e.isComposing) return;
+        e.target.value = limitStudentField(e.target.value, e.target);
+      }
       const val = e.target.value;
 
       if (id === "input-school") AppState.schoolName = val;
@@ -145,7 +149,27 @@ function bindUIEvents() {
   });
 }
 
+function studentFieldInput(target) {
+  for (const field of ["school", "grade", "name"]) {
+    if (target.classList.contains(field + "-placeholder")) {
+      return document.getElementById("input-" + field);
+    }
+  }
+  return null;
+}
+
+function limitStudentField(text, input) {
+  return text.slice(0, input.maxLength).replace(/[\uD800-\uDBFF]$/, "");
+}
+
 function bindDocumentEvents() {
+  // 한글 조합 중에는 편집 중인 DOM을 교체하지 않는다.
+  document.addEventListener("compositionend", (e) => {
+    if (e.target.matches("#input-school, #input-grade, #input-name") || studentFieldInput(e.target)) {
+      e.target.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+
   // 엔터키 줄바꿈 무효화
   document.addEventListener("keydown", (e) => {
     const target = e.target;
@@ -177,7 +201,16 @@ function bindDocumentEvents() {
       target.innerHTML = "";
     }
 
-    const txt = target.textContent;
+    let txt = target.textContent;
+    const input = studentFieldInput(target);
+    if (input) {
+      if (txt.length > input.maxLength) {
+        if (e.isComposing) return;
+        txt = limitStudentField(txt, input);
+        target.textContent = txt;
+        window.getSelection()?.collapse(target, target.childNodes.length);
+      }
+    }
 
     if (target.classList.contains("school-placeholder")) {
       AppState.schoolName = txt === "" ? " " : txt;
@@ -252,6 +285,12 @@ function bindDocumentEvents() {
       const selection = window.getSelection();
       if (selection.rangeCount) {
         const range = selection.getRangeAt(0);
+        const input = studentFieldInput(target);
+        if (input) {
+          const remaining = input.maxLength - target.textContent.length + range.toString().length;
+          text = text.slice(0, Math.max(0, remaining)).replace(/[\uD800-\uDBFF]$/, "");
+          if (!text) return;
+        }
         range.deleteContents();
         const textNode = document.createTextNode(text);
         range.insertNode(textNode);

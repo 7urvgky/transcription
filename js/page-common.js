@@ -152,12 +152,12 @@ function buildHeaderHTML(placeholders) {
               <span class="school-placeholder whitespace-nowrap" contenteditable="true">${escapeHTML(placeholders.school)}</span>
               <span class="grade-placeholder whitespace-nowrap" contenteditable="true">${escapeHTML(placeholders.grade)}</span>
             </div>
-            <div class="flex items-center border-2 custom-grid-border rounded-lg px-4 py-1.5 bg-slate-50/50 w-[240px]">
+            <div class="flex items-center border-2 custom-grid-border rounded-lg px-4 py-1.5 bg-slate-50/50 student-name-box">
               <span class="text-sm font-extrabold text-slate-700 shrink-0 mr-3">이름 :</span>
               <div class="name-placeholder-container flex-1 flex justify-center items-center min-w-[100px]">
                 ${
                   AppState.studentName.trim()
-                    ? `<span class="name-placeholder text-slate-900 text-base font-extrabold flex-1 text-center tracking-[1em] pl-[1em]" contenteditable="true">${escapeHTML(AppState.studentName)}</span>`
+                    ? `<span class="name-placeholder text-slate-900 text-base font-extrabold flex-1 text-center " contenteditable="true">${escapeHTML(AppState.studentName)}</span>`
                     : `<span class="name-placeholder text-slate-400 text-base font-medium flex-1 text-center tracking-normal" contenteditable="true"></span>`
                 }
               </div>
@@ -176,9 +176,12 @@ function updateHeaderAndTitle() {
     .querySelectorAll(".grade-placeholder")
     .forEach((el) => (el.textContent = placeholders.grade));
 
+  // 프리셋은 일반 머리말과 달리 이름 칸의 서식을 그대로 유지한다.
+  syncMetadata("preset-name-placeholder", AppState.studentName, null);
+
   document.querySelectorAll(".name-placeholder-container").forEach((el) => {
     if (AppState.studentName.trim()) {
-      el.innerHTML = `<span class="name-placeholder text-slate-900 text-base font-extrabold flex-1 text-center tracking-[1em] pl-[1em]" contenteditable="true">${escapeHTML(AppState.studentName)}</span>`;
+      el.innerHTML = `<span class="name-placeholder text-slate-900 text-base font-extrabold flex-1 text-center " contenteditable="true">${escapeHTML(AppState.studentName)}</span>`;
     } else {
       el.innerHTML = `<span class="name-placeholder text-slate-400 text-base font-medium flex-1 text-center tracking-normal" contenteditable="true"></span>`;
     }

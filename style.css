@@ -451,3 +451,30 @@ body {
 .preset-clear-option:hover {
   background-color: #ffe4e6 !important;
 }
+
+/* 학생 이름은 빈칸일 때도 필기 공간을 확보한다. */
+.student-name-box {
+  width: 320px;
+  min-height: 44px;
+  min-width: 0;
+}
+
+.preset-name-box {
+  display: flex;
+  align-items: center;
+  flex: 1 1 76mm;
+  max-width: 76mm;
+  min-width: 0;
+  gap: 8px;
+}
+
+.student-name-box .name-placeholder,
+.preset-name-box .name-placeholder {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  line-height: 1.5;
+  min-height: 1.5em;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}

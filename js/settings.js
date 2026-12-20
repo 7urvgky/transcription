@@ -158,7 +158,7 @@ const SETTINGS = {
 
     // 학생 정보 비어 있을 때
     emptySchoolPlaceholder: "",
-    emptyGradePlaceholder: "__________학년 __________반",
+    emptyGradePlaceholder: "_______학년 _______반",
     emptyNamePlaceholder: "",
 
     // 기본 제목

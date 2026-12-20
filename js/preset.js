@@ -223,7 +223,7 @@ function createPresetStudentInfo() {
   info.innerHTML = `
     <span class="school-placeholder shrink-0 whitespace-nowrap overflow-hidden text-ellipsis" contenteditable="true">${escapeHTML(placeholders.school)}</span>
     <span class="grade-placeholder shrink-0 whitespace-nowrap overflow-hidden text-ellipsis" contenteditable="true">${escapeHTML(placeholders.grade)}</span>
-    <span class="shrink-0 whitespace-nowrap">이름 : <span class="name-placeholder inline-block max-w-[42mm] align-bottom text-center tracking-[0.35em] pl-[0.35em] overflow-hidden text-ellipsis" contenteditable="true">${escapeHTML(AppState.studentName)}</span></span>
+    <span class="preset-name-box whitespace-nowrap">이름 : <span class="name-placeholder preset-name-placeholder inline-block  align-bottom text-center  overflow-hidden text-ellipsis" contenteditable="true">${escapeHTML(AppState.studentName)}</span></span>
   `;
   return info;
 }
