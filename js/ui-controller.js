@@ -326,6 +326,24 @@ function bindDocumentEvents() {
 }
 
 function bindWindowEvents() {
+  // 헤더가 보이는 동안에도 메뉴 맨 아래까지 스크롤할 수 있게 한다.
+  const header = document.querySelector("header");
+  const sidebar = document.querySelector("aside");
+  const desktop = window.matchMedia("(min-width: 1024px)");
+  let visibleHeight = -1;
+  function syncSidebarHeight() {
+    const height = desktop.matches
+      ? Math.max(0, header.getBoundingClientRect().bottom)
+      : 0;
+    if (height === visibleHeight) return;
+    visibleHeight = height;
+    sidebar.style.setProperty("--visible-header-height", height + "px");
+  }
+  syncSidebarHeight();
+  window.addEventListener("scroll", syncSidebarHeight, { passive: true });
+  window.addEventListener("resize", syncSidebarHeight);
+  new ResizeObserver(syncSidebarHeight).observe(header);
+
   // Ctrl+P / Cmd+P 바인딩
   window.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "p") {

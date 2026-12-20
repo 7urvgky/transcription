@@ -557,7 +557,7 @@ function setupIntersectionObserver() {
   }
 
   const options = {
-    root: document.querySelector("main"),
+    root: null, // 문서 스크롤 기준으로 현재 쪽을 감지한다.
     threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
   };
 
@@ -623,8 +623,8 @@ function adjustPreviewScale() {
     const mainArea = document.querySelector("main");
     if (!mainArea) return;
 
-    const availableWidth = mainArea.offsetWidth - 48;
-    const isNarrowLayout = window.innerWidth < 1024;
+    const sideMargin = 24;
+    const availableWidth = mainArea.clientWidth - 2 * sideMargin;
     const header = document.querySelector("header");
 
     const headerHeight = header ? header.offsetHeight : 0;
@@ -634,9 +634,8 @@ function adjustPreviewScale() {
       window.innerHeight - headerHeight - 48,
     );
 
-    if (cachedPageWidth === 0 || cachedPageHeight === 0) {
-      cachePageDimensions();
-    }
+    // 방향 전환 직후에도 현재 용지의 실제 너비를 사용한다.
+    cachePageDimensions();
 
     const pageNaturalWidth = cachedPageWidth || 794;
     const pageNaturalHeight = cachedPageHeight || 1123;
@@ -663,6 +662,10 @@ function adjustPreviewScale() {
     }
 
     AppState.lastComputedScale = scale;
+    mainArea.style.setProperty(
+      "--preview-width",
+      `${Math.round(pageNaturalWidth * scale) + 2 * sideMargin}px`,
+    );
 
     wrappers.forEach((wrapper) => {
       const page = wrapper.querySelector(".print-page");
