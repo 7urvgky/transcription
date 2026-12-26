@@ -164,7 +164,11 @@ function syncPresetUI() {
       option.dataset.presetId === "none",
     );
   });
-  if (gridSelect) gridSelect.disabled = active;
+  if (gridSelect) {
+    gridSelect.disabled = active;
+    const arrows = gridSelect.closest(".step-field")?.querySelector(".step-arrows");
+    if (arrows) arrows.inert = active;
+  }
   if (traditionalGrid) traditionalGrid.disabled = false;
   if (portraitButton) portraitButton.disabled = active;
   if (landscapeButton) landscapeButton.disabled = active;

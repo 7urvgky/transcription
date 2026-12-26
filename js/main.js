@@ -248,6 +248,7 @@ async function initApp() {
       renderPages();
     });
   }
+  setupSelectSteps();
   const zoomInput = document.getElementById("zoom-input-field");
   zoomInput.min = SETTINGS.workspace.zoomMin;
   zoomInput.max = SETTINGS.workspace.zoomMax;
@@ -378,3 +379,35 @@ async function initApp() {
 initApp();
 
 let resizeTimeout = null;
+
+function setupSelectSteps() {
+  for (const select of document.querySelectorAll(".reading-options select, .grid-setting-row select")) {
+    const field = select.closest(".size-field") || select;
+    const wrapper = document.createElement("div");
+    wrapper.className = "step-field";
+    field.before(wrapper);
+    wrapper.append(field);
+    const arrows = document.createElement("div");
+    arrows.className = "step-arrows";
+    wrapper.append(arrows);
+    const font = select.id === "sourceFontFamily" || select.id === "trace-font-family";
+    for (const delta of [1, -1]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      const action = font ? (delta > 0 ? "다음" : "이전") : (delta > 0 ? "늘리기" : "줄이기");
+      button.setAttribute("aria-label", select.labels[0].textContent + " " + action);
+      button.addEventListener("click", () => {
+        if (select.disabled) return;
+        for (let i = select.selectedIndex + delta; select.options[i]; i += delta) {
+          const option = select.options[i];
+          if (option.hidden || option.disabled) continue;
+          select.selectedIndex = i;
+          select.dispatchEvent(new Event("input", { bubbles: true }));
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+          break;
+        }
+      });
+      arrows.append(button);
+    }
+  }
+}

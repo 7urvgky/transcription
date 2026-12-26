@@ -242,20 +242,17 @@ function syncMetadata(className, value, activeElement) {
 function fillPracticeFooter(footerDiv, spec, suffix) {
   const guide = spec.currentMode === "guide";
   const custom = guide ? AppState.customFooterGuideText : AppState.customFooterEmptyText;
-  const label = custom ?? ((guide ? SETTINGS.footer.guide : SETTINGS.footer.empty) + " - " + suffix);
+  const label = custom ?? ((guide ? SETTINGS.footer.guide : SETTINGS.footer.empty) + "　·　" + suffix);
   const name = guide ? "footer-label-guide" : "footer-label-empty";
-  footerDiv.innerHTML = `
-    <span class="page-caption tracking-wide text-slate-400">
-      <span class="${name}" contenteditable="true">
-        ${escapeHTML(label)}
-      </span>
-    </span>
+  fillPageFooter(footerDiv, name, label, spec.pageIdx + 1, spec.totalGridPages);
+}
 
-    <span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-full">
-      - ${spec.pageIdx + 1} / ${spec.totalGridPages} -
-    </span>
+function fillPageFooter(footer, name, label, current, total) {
+  footer.classList.add("sheet-footer");
+  footer.innerHTML = `
+    <span class="page-caption"><span class="${name}" contenteditable="true">${escapeHTML(label)}</span></span>
+    <span class="sheet-number"><b>${current}</b><span>/</span>${total}</span>
   `;
-
 }
 
 function hasClippedCaption() {

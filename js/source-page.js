@@ -60,20 +60,8 @@ function createSourceFooter(innerDiv, spec) {
       ? AppState.customFooterSourceText
       : SETTINGS.footer.source;
 
-  pageOneFooter.innerHTML = `
-    <span class="page-caption tracking-wide text-slate-400">
-      <span
-        class="footer-label-source"
-        contenteditable="true"
-      >
-        ${escapeHTML(displaySourceFooter)}
-      </span>
-    </span>
-
-    <span class="bg-emerald-50 text-emerald-800 px-3.5 py-1 rounded-full border border-emerald-100">
-      ${spec.sIdx + 1} / ${spec.totalSourcePages}
-    </span>
-  `;
+  fillPageFooter(pageOneFooter, "footer-label-source", displaySourceFooter,
+    spec.sIdx + 1, spec.totalSourcePages);
 
   if (titleAndStudentHidden()) {
     // 꼬리말이 여러 줄이어도 위쪽에 같은 높이와 간격을 확보한다.

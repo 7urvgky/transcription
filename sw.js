@@ -4,7 +4,7 @@
 const root = self.registration.scope;
 const prefix = "transcription:" + root + ":";
 // 오프라인 파일 구성이 바뀌면 이 번호를 올린다.
-const version = "0.122021";
+const version = "0.122022";
 // 같은 공개 버전에서 캐시 구조를 바꿀 때도 기존 저장소를 건드리지 않는다.
 const cacheName = prefix + version + "-bundle7";
 const url = path => new URL(path, root).href;
@@ -21,8 +21,8 @@ self.addEventListener("install", event => {
     const [html, css] = await Promise.all([load("index.html"), load("fonts.css")]);
     if (!html.includes("<!-- Version: " + version + " -->")) throw new Error("배포 버전 불일치");
     // 실제 페이지에서 참조한 파일만 저장한다. 원문과 학생 정보는 캐시하지 않는다.
-    const assets = new Set(["manifest.webmanifest", "icons/paper-pencil-192.png?v=0.122021",
-      "icons/paper-pencil-512.png?v=0.122021", "icons/paper-pencil-maskable-512.png?v=0.122021"]);
+    const assets = new Set(["manifest.webmanifest", "icons/paper-pencil-192.png?v=0.122022",
+      "icons/paper-pencil-512.png?v=0.122022", "icons/paper-pencil-maskable-512.png?v=0.122022"]);
     for (const [, path] of html.matchAll(/(?:src|href)="((?:js\/|icons\/|[\w-]+\.css)[^"]*)"/g)) {
       if (path.startsWith("js/") && !path.endsWith("?v=" + version)) throw new Error(path);
       if (!path.startsWith("fonts.css")) assets.add(path);

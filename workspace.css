@@ -202,14 +202,12 @@
 .default-size-hint { font-size: 10px; font-weight: 400; color: #94a3b8; }
 .size-field:has(option:default:checked) select { color: transparent; }
 .size-field:has(option:default:checked) .size-default {
-  display: block; position: absolute; top: 50%; left: 5px; transform: translateY(-50%);
+  display: block; position: absolute; top: 50%; left: 4px; right: 22px; text-align: center; transform: translateY(-50%);
   pointer-events: none; white-space: nowrap; font-weight: 400; color: #0f172a;
 }
-.reading-options label { position: relative; }
-.reading-options label::after {
-  content: ""; position: absolute; bottom: 14px; right: 7px; width: 6px; height: 6px;
-  border: solid #334155; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
-  pointer-events: none;
+.reading-options > div { text-align: center; }
+.reading-options select, .reading-options option {
+  text-align: center; text-align-last: center; justify-content: center;
 }
 .reading-options option { color: #0f172a; }
 @supports (appearance: base-select) {
@@ -218,6 +216,8 @@
   .reading-options select::picker-icon { display: none; }
   .reading-options select::picker(select) { font-size: 12px; border: 1px solid #cbd5e1; border-radius: 8px; }
   .reading-options option { padding: 4px 8px; gap: 4px; }
+  .reading-options option::checkmark { display: none; }
+  .reading-options option:checked { background: #ecfdf5; color: #047857; }
 }
 @media screen and (max-width: 375px) {
   .reading-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }

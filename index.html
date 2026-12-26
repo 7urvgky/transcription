@@ -5,49 +5,49 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0f172a" />
     <meta name="apple-mobile-web-app-title" content="필사 용지" />
-    <link rel="manifest" href="./manifest.webmanifest?v=0.122021" />
-    <link rel="icon" href="icons/paper-pencil-32.png?v=0.122021" sizes="32x32" type="image/png" />
-    <link rel="icon" href="icons/paper-pencil.svg?v=0.122021" sizes="any" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="icons/paper-pencil-180.png?v=0.122021" />
-    <script defer src="js/pwa.js?v=0.122021"></script>
+    <link rel="manifest" href="./manifest.webmanifest?v=0.122022" />
+    <link rel="icon" href="icons/paper-pencil-32.png?v=0.122022" sizes="32x32" type="image/png" />
+    <link rel="icon" href="icons/paper-pencil.svg?v=0.122022" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/paper-pencil-180.png?v=0.122022" />
+    <script defer src="js/pwa.js?v=0.122022"></script>
     <title>필사 용지 만들기</title>
-    <link rel="stylesheet" href="utilities.css?v=0.122021" />
-    <link rel="stylesheet" href="fonts.css?v=0.122021" />
-    <!-- Version: 0.122021 -->
-    <link rel="stylesheet" href="workspace.css?v=0.122021" />
-    <script src="js/workspace.js?v=0.122021"></script>
-    <link rel="stylesheet" href="style.css?v=0.122021" />
-    <script src="js/settings.js?v=0.122021"></script>
-    <script src="js/app-state.js?v=0.122021"></script>
-    <script src="js/document-format.js?v=0.122021"></script>
-    <script src="js/persistence.js?v=0.122021"></script>
-    <script src="js/ui-controller.js?v=0.122021"></script>
+    <link rel="stylesheet" href="utilities.css?v=0.122022" />
+    <link rel="stylesheet" href="fonts.css?v=0.122022" />
+    <!-- Version: 0.122022 -->
+    <link rel="stylesheet" href="workspace.css?v=0.122022" />
+    <script src="js/workspace.js?v=0.122022"></script>
+    <link rel="stylesheet" href="style.css?v=0.122022" />
+    <script src="js/settings.js?v=0.122022"></script>
+    <script src="js/app-state.js?v=0.122022"></script>
+    <script src="js/document-format.js?v=0.122022"></script>
+    <script src="js/persistence.js?v=0.122022"></script>
+    <script src="js/ui-controller.js?v=0.122022"></script>
 
-    <script src="js/renderer.js?v=0.122021"></script>
-    <script src="js/grid-renderer.js?v=0.122021"></script>
+    <script src="js/renderer.js?v=0.122022"></script>
+    <script src="js/grid-renderer.js?v=0.122022"></script>
 
-    <script src="js/manuscript-engine.js?v=0.122021"></script>
-    <script src="js/source-page-engine.js?v=0.122021"></script>
+    <script src="js/manuscript-engine.js?v=0.122022"></script>
+    <script src="js/source-page-engine.js?v=0.122022"></script>
 
-    <script src="js/traditional-grid.js?v=0.122021"></script>
+    <script src="js/traditional-grid.js?v=0.122022"></script>
 
-    <script src="js/page-common.js?v=0.122021"></script>
-    <script src="js/source-page.js?v=0.122021"></script>
-    <script src="js/line-note-page.js?v=0.122021"></script>
-    <script src="js/grid-page-general.js?v=0.122021"></script>
-    <script src="js/preset.js?v=0.122021"></script>
-    <!-- Version: 0.122021 -->
+    <script src="js/page-common.js?v=0.122022"></script>
+    <script src="js/source-page.js?v=0.122022"></script>
+    <script src="js/line-note-page.js?v=0.122022"></script>
+    <script src="js/grid-page-general.js?v=0.122022"></script>
+    <script src="js/preset.js?v=0.122022"></script>
+    <!-- Version: 0.122022 -->
   </head>
   <body class="min-h-screen flex flex-col">
     <header
       class="bg-slate-900 text-white shadow-md no-print py-4 px-6 flex justify-between items-center z-10 shrink-0"
     >
       <div class="flex items-center space-x-3">
-        <img src="icons/paper-pencil.svg?v=0.122021" width="40" height="40" alt="" />
+        <img src="icons/paper-pencil.svg?v=0.122022" width="40" height="40" alt="" />
         <div>
           <h1 class="text-lg font-bold tracking-tight">필사 용지 만들기</h1>
           <div class="text-[10px] text-slate-400 font-medium tracking-wide">
-            Ver. 0.122021
+            Ver. 0.122022
           </div>
         </div>
       </div>
@@ -210,10 +210,10 @@
                 <span id="source-resize-hint">오른쪽 아래 모서리를 아래로 드래그하면 입력칸이 커집니다.</span>
               </div>
               <fieldset class="reading-options" aria-label="원문 보기">
-                <label class="text-slate-600 font-semibold text-xs">글자 모양<select id="sourceFontFamily"></select></label>
-                <label class="text-slate-600 font-semibold text-xs">글자 크기<span class="size-field"><select id="sourceFontSize"></select><span class="size-default" aria-hidden="true">12pt <span class="default-size-hint">(기본)</span></span></span></label>
-                <label class="text-slate-600 font-semibold text-xs">줄 간격<select id="sourceLineSpacing"></select></label>
-                <label class="text-slate-600 font-semibold text-xs">다단<select id="sourceColumnCount"></select></label>
+                <div><label class="text-slate-600 font-semibold text-xs" for="sourceFontFamily">글자 모양</label><select id="sourceFontFamily"></select></div>
+                <div><label class="text-slate-600 font-semibold text-xs" for="sourceFontSize">글자 크기</label><span class="size-field"><select id="sourceFontSize"></select><span class="size-default" aria-hidden="true">12pt</span></span></div>
+                <div><label class="text-slate-600 font-semibold text-xs" for="sourceLineSpacing">줄 간격</label><select id="sourceLineSpacing"></select></div>
+                <div><label class="text-slate-600 font-semibold text-xs" for="sourceColumnCount">다단</label><select id="sourceColumnCount"></select></div>
               </fieldset>
             </div>
           </div>
@@ -325,7 +325,7 @@
                   <option value="14">14칸</option>
                   <option value="16">16칸</option>
                   <option value="18">18칸</option>
-                  <option value="20" selected>20칸</option>
+                  <option value="20" selected>20칸 (기본)</option>
                   <option value="22">22칸</option>
                   <option value="24">24칸</option>
                   <option value="25" hidden>25칸</option>
@@ -1858,17 +1858,17 @@
       </div>
     </div>
 
-    <script src="js/preview.js?v=0.122021"></script>
-    <script src="js/print.js?v=0.122021"></script>
-    <script src="js/paper-style.js?v=0.122021"></script>
-    <script src="js/colors.js?v=0.122021"></script>
-    <script src="js/traditional-svg.js?v=0.122021"></script>
-    <script src="js/paper-measure.js?v=0.122021"></script>
-    <script src="js/page-specs.js?v=0.122021"></script>
-    <script src="js/cell-renderer.js?v=0.122021"></script>
-    <script src="js/paper-edit.js?v=0.122021"></script>
-    <script src="js/page-browser.js?v=0.122021"></script>
-    <script src="js/sidebar.js?v=0.122021"></script>
-    <script src="js/main.js?v=0.122021"></script>
+    <script src="js/preview.js?v=0.122022"></script>
+    <script src="js/print.js?v=0.122022"></script>
+    <script src="js/paper-style.js?v=0.122022"></script>
+    <script src="js/colors.js?v=0.122022"></script>
+    <script src="js/traditional-svg.js?v=0.122022"></script>
+    <script src="js/paper-measure.js?v=0.122022"></script>
+    <script src="js/page-specs.js?v=0.122022"></script>
+    <script src="js/cell-renderer.js?v=0.122022"></script>
+    <script src="js/paper-edit.js?v=0.122022"></script>
+    <script src="js/page-browser.js?v=0.122022"></script>
+    <script src="js/sidebar.js?v=0.122022"></script>
+    <script src="js/main.js?v=0.122022"></script>
   </body>
 </html>
